@@ -1,0 +1,38 @@
+@model ReportPageVm<ReconRow>
+@{
+    ViewData["Title"] = "मिलान";
+    ViewData["Fields"] = "district,service,vendor";
+    var onlyIssues = (bool)ViewBag.OnlyIssues;
+    ViewData["Extra"] = new Microsoft.AspNetCore.Html.HtmlString(
+        $"<div class=\"col-auto\"><select name=\"onlyIssues\" class=\"form-select form-select-sm\"><option value=\"true\" {(onlyIssues ? "selected" : "")}>केवल अंतर / गड़बड़ी वाले</option><option value=\"false\" {(!onlyIssues ? "selected" : "")}>सभी माह</option></select></div>");
+}
+<div class="page-head"><h1>मिलान: CMS का भुगतान बनाम वेंडर की प्राप्ति — @Model.Fy?.Name</h1></div>
+<partial name="_Filter" model="Model.Filter" view-data="ViewData" />
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle">
+    <thead><tr><th>चिकित्सालय</th><th>वेंडर / सेवा</th><th>माह</th><th class="num">CMS: बिल</th><th class="num">CMS: भुगतान</th><th class="num">वेंडर: बिल</th><th class="num">वेंडर: प्राप्त</th><th class="num">अंतर</th><th>स्थिति</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Rows)
+    {
+        var cls = r.Status switch { ReconStatus.Matched => "", ReconStatus.PendingPayment => "table-light", ReconStatus.Mismatch => "table-danger", _ => "table-warning" };
+        <tr class="@cls">
+            <td class="small">@r.District<br />@r.Facility</td>
+            <td class="small">@r.Vendor<br />@r.Service.Short()</td>
+            <td>@Fy.MonthLabel(r.Month)</td>
+            <td class="num">@(r.HasCms ? Fmt.Inr(r.CmsBill) : "—")</td>
+            <td class="num">@(r.HasCms ? Fmt.Inr(r.CmsPaid) : "—")</td>
+            <td class="num">@(r.HasVendor ? Fmt.Inr(r.VendorBill) : "—")</td>
+            <td class="num">@(r.HasVendor ? Fmt.Inr(r.VendorReceived) : "—")</td>
+            <td class="num">@Ui.Diff(r.PaidDiff)</td>
+            <td class="small">@BudgetPortal.Web.Controllers.ReportsController.StatusText(r.Status)</td>
+        </tr>
+    }
+    @if (Model.Rows.Count == 0) { <tr><td colspan="9" class="text-center text-muted py-4">@(onlyIssues ? "कोई अंतर नहीं — सब मिलान में है ✓" : "कोई data नहीं")</td></tr> }
+    </tbody>
+    <tfoot><tr><td colspan="3">योग (@Model.Rows.Count)</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.CmsBill))</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.CmsPaid))</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.VendorBill))</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.VendorReceived))</td><td class="num">@Ui.Diff(Model.Rows.Sum(r => r.PaidDiff))</td><td></td></tr></tfoot>
+</table>
+</div>
+<div class="small text-muted">
+    <b>अंतर</b> = CMS भुगतान − वेंडर प्राप्त। <span class="badge bg-danger">लाल</span> = दोनों ने भरा पर राशि अलग;
+    <span class="badge bg-warning text-dark">पीला</span> = किसी एक पक्ष ने उस माह की entry नहीं की।
+</div>

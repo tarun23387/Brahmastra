@@ -1,0 +1,63 @@
+@model VendorHomeVm
+@{ ViewData["Title"] = "Vendor dashboard"; }
+<div class="page-head">
+    <div>
+        <h1>@Model.Vendor.Name</h1>
+        <div class="text-muted small">GSTIN @(Model.Vendor.Gstin ?? "-") · @Model.Contracts.Count(c => c.IsActive) सक्रिय अनुबंध</div>
+    </div>
+    <form method="get" class="d-flex gap-2 auto-submit">
+        <select name="fyId" class="form-select form-select-sm" asp-items="ViewBag.Fys"></select>
+        <a class="btn btn-sm btn-primary text-nowrap" asp-controller="VendorStatements" asp-action="Edit">+ बिल / प्राप्ति दर्ज करें</a>
+    </form>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="kpi"><div class="label">कुल बिल / Billed</div><div class="value">@Fmt.Inr(Model.Billed, false)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi ok"><div class="label">प्राप्त / Received</div><div class="value">@Fmt.Inr(Model.Received, false)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi bad"><div class="label">बकाया / Pending</div><div class="value">@Fmt.Inr(Model.Billed - Model.Received, false)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi warn"><div class="label">CMS द्वारा दर्ज भुगतान</div><div class="value">@Fmt.Inr(Model.CmsPaid, false)</div><div class="sub">अंतर: @Fmt.Inr(Model.CmsPaid - Model.Received, false)</div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">मेरे अनुबंध / Facilities served</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>चिकित्सालय</th><th>सेवा</th><th class="num">मासिक मूल्य</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var c in Model.Contracts)
+                    {
+                        <tr class="@(c.IsActive ? "" : "text-muted")">
+                            <td class="small">@c.Facility?.District?.Code-@c.Facility?.District?.NameHi-@c.Facility?.DdoCode<br />@c.Facility?.NameHi</td>
+                            <td>@c.Service.Short()</td>
+                            <td class="num">@Fmt.Inr(c.MonthlyValue)</td>
+                            <td>@if (c.IsActive) { <a class="btn btn-sm btn-outline-primary" asp-controller="VendorStatements" asp-action="Edit" asp-route-contractId="@c.Id">+ बिल</a> }</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between"><span>ध्यान दें: मिलान में अंतर</span><a class="small" asp-controller="Reports" asp-action="Reconciliation">पूरा →</a></div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>चिकित्सालय / माह</th><th class="num">CMS ने दिया</th><th class="num">आपने प्राप्त लिखा</th><th>स्थिति</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in Model.Recon.Take(15))
+                    {
+                        <tr><td class="small">@r.Facility (@r.Service.Short())<br />@Fy.MonthLabel(r.Month)</td><td class="num">@Fmt.Inr(r.CmsPaid)</td><td class="num">@Fmt.Inr(r.VendorReceived)</td><td class="small">@BudgetPortal.Web.Controllers.ReportsController.StatusText(r.Status)</td></tr>
+                    }
+                    @if (Model.Recon.Count == 0)
+                    {
+                        <tr><td colspan="4" class="text-center text-muted py-3">सब मिलान में है ✓</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

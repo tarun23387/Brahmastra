@@ -1,0 +1,12 @@
+@model FinancialYear
+@{ ViewData["Title"] = "वित्तीय वर्ष"; }
+<div class="page-head"><h1>वित्तीय वर्ष</h1></div>
+<form asp-action="Edit" method="post" class="card" style="max-width:600px"><div class="card-body">
+    <input type="hidden" asp-for="Id" />
+    <div class="row g-3">
+        <div class="col-md-4"><label class="form-label required">नाम (2026-27)</label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+        <div class="col-md-4"><label class="form-label required">आरम्भ</label><input asp-for="StartDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" /></div>
+        <div class="col-md-4"><label class="form-label required">अंत</label><input asp-for="EndDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" /><span asp-validation-for="EndDate" class="text-danger small"></span></div>
+        <div class="col-12 form-check ms-2"><input asp-for="IsCurrent" class="form-check-input" /><label asp-for="IsCurrent" class="form-check-label">चालू वर्ष (default रूप से दिखेगा)</label></div>
+    </div>
+</div><div class="card-footer bg-white"><button class="btn btn-primary">Save</button> <a asp-action="Index" class="btn btn-outline-secondary">रद्द</a></div></form>

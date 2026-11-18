@@ -1,0 +1,57 @@
+@model List<FacilityPayment>
+@{
+    ViewData["Title"] = "भुगतान";
+    var fy = ViewBag.Fy as FinancialYear;
+    var isDept = User.IsDept();
+    var canEdit = User.IsInRole(Roles.Facility) || User.CanEditBudget();
+    var q = Context.Request.Query;
+}
+<div class="page-head">
+    <h1>CMS/CMO द्वारा वेंडर को भुगतान — @fy?.Name</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-success" href="?@(q.Count > 0 ? Context.Request.QueryString.Value!.TrimStart('?') + "&" : "")export=xlsx">⬇ Excel</a>
+        @if (canEdit) { <a class="btn btn-sm btn-primary" asp-action="Edit">+ नया भुगतान</a> }
+    </div>
+</div>
+<form method="get" class="filter-bar row g-2 auto-submit">
+    <div class="col-auto"><select name="fyId" class="form-select form-select-sm" asp-items="ViewBag.Fys"></select></div>
+    @if (isDept)
+    {
+        <div class="col-auto"><select name="districtId" class="form-select form-select-sm" asp-items="ViewBag.Districts"><option value="">सभी जनपद</option></select></div>
+        <div class="col-auto"><select name="facilityId" class="form-select form-select-sm" style="max-width:340px" asp-items="ViewBag.Facilities"><option value="">सभी चिकित्सालय</option></select></div>
+    }
+    <div class="col-auto"><select name="vendorId" class="form-select form-select-sm" asp-items="ViewBag.Vendors"><option value="">सभी वेंडर</option></select></div>
+    <div class="col-auto"><select name="service" class="form-select form-select-sm" asp-items="LookupService.Services((ServiceType?)ViewBag.Service)"><option value="">सभी सेवायें</option></select></div>
+</form>
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle">
+    <thead><tr><th>भुगतान दि.</th>@if (isDept) { <th>चिकित्सालय</th> }<th>वेंडर</th><th>सेवा</th><th>बिल माह</th><th>आवंटन आदेश</th><th class="num">बिल</th><th class="num">भुगतान</th><th class="num">TDS</th><th class="num">पेनाल्टी</th><th>माध्यम / Ref</th>@if (canEdit) { <th></th> }</tr></thead>
+    <tbody>
+    @foreach (var p in Model)
+    {
+        <tr>
+            <td>@Fmt.Date(p.PaymentDate)</td>
+            @if (isDept) { <td class="small">@p.Allotment?.Facility?.District?.Code-@p.Allotment?.Facility?.District?.NameHi-@p.Allotment?.Facility?.DdoCode<br />@p.Allotment?.Facility?.NameHi</td> }
+            <td>@p.VendorContract?.Vendor?.Name</td>
+            <td class="small">@p.VendorContract?.Service.Short()</td>
+            <td>@Fy.MonthLabel(p.BillMonth)<div class="small text-muted">@p.VendorBillNo</div></td>
+            <td class="small">@p.Allotment?.SanctionLetter?.LetterNo</td>
+            <td class="num">@Fmt.Inr(p.BillAmount)</td>
+            <td class="num fw-semibold">@Fmt.Inr(p.PaidAmount)</td>
+            <td class="num">@Fmt.Inr(p.TdsAmount)</td>
+            <td class="num">@Fmt.Inr(p.PenaltyAmount)</td>
+            <td class="small">@p.PaymentMode.Label()<br />@p.TransactionRef</td>
+            @if (canEdit)
+            {
+                <td class="text-nowrap">
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@p.Id">✎</a>
+                    <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="d-inline" data-confirm="Yeh bhugtan entry hatani hai?"><button class="btn btn-sm btn-outline-danger">✕</button></form>
+                </td>
+            }
+        </tr>
+    }
+    @if (Model.Count == 0) { <tr><td colspan="12" class="text-center text-muted py-4">कोई भुगतान दर्ज नहीं है।</td></tr> }
+    </tbody>
+    <tfoot><tr><td colspan="@(isDept ? 6 : 5)">योग (@Model.Count)</td><td class="num">@Fmt.Inr(Model.Sum(p => p.BillAmount))</td><td class="num">@Fmt.Inr(Model.Sum(p => p.PaidAmount))</td><td class="num">@Fmt.Inr(Model.Sum(p => p.TdsAmount))</td><td class="num">@Fmt.Inr(Model.Sum(p => p.PenaltyAmount))</td><td colspan="2"></td></tr></tfoot>
+</table>
+</div>

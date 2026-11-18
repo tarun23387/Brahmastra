@@ -1,0 +1,15 @@
+@model List<District>
+@{ ViewData["Title"] = "जनपद"; }
+<div class="page-head"><h1>जनपद / कोषागार</h1><a class="btn btn-sm btn-primary" asp-action="Edit">+ नया जनपद</a></div>
+<p class="small text-muted">कोड वही रखें जो आवंटन आदेश में लिखा है (जैसे 02-सहारनपुर)। Excel import से अपने आप भी बनते हैं।</p>
+<table class="table table-sm" style="max-width:800px">
+    <thead><tr><th>कोड</th><th>नाम (हिन्दी)</th><th>Name (English)</th><th class="num">चिकित्सालय</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var d in Model)
+    {
+        <tr><td>@d.Code</td><td>@d.NameHi</td><td>@d.NameEn</td><td class="num">@d.Facilities.Count</td>
+            <td class="text-nowrap"><a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@d.Id">✎</a>
+                <form asp-action="Delete" asp-route-id="@d.Id" method="post" class="d-inline" data-confirm="Hatana hai?"><button class="btn btn-sm btn-outline-danger">✕</button></form></td></tr>
+    }
+    </tbody>
+</table>

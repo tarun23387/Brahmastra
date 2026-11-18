@@ -1,0 +1,30 @@
+@model List<VendorContract>
+@{ ViewData["Title"] = "अनुबंध"; var canEdit = User.CanEditBudget(); }
+<div class="page-head"><h1>वेंडर अनुबंध — कौन वेंडर, किस चिकित्सालय में, कौन सी सेवा</h1>@if (canEdit) { <a class="btn btn-sm btn-primary" asp-action="Edit">+ नया अनुबंध</a> }</div>
+<form method="get" class="filter-bar row g-2 auto-submit">
+    <div class="col-auto"><select name="vendorId" class="form-select form-select-sm" asp-items="ViewBag.Vendors"><option value="">सभी वेंडर</option></select></div>
+    <div class="col-auto"><select name="districtId" class="form-select form-select-sm" asp-items="ViewBag.Districts"><option value="">सभी जनपद</option></select></div>
+    <div class="col-auto"><select name="service" class="form-select form-select-sm" asp-items="LookupService.Services((ServiceType?)ViewBag.Service)"><option value="">सभी सेवायें</option></select></div>
+</form>
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle">
+    <thead><tr><th>चिकित्सालय</th><th>सेवा</th><th>वेंडर</th><th>अनुबंध सं.</th><th>अवधि</th><th class="num">मासिक मूल्य</th><th>स्थिति</th>@if (canEdit) { <th></th> }</tr></thead>
+    <tbody>
+    @foreach (var c in Model)
+    {
+        <tr class="@(c.IsActive ? "" : "text-muted")">
+            <td class="small">@c.Facility?.District?.Code-@c.Facility?.District?.NameHi-@c.Facility?.DdoCode<br />@c.Facility?.NameHi</td>
+            <td>@c.Service.Short()</td><td>@c.Vendor?.Name</td><td class="small">@c.ContractNo</td>
+            <td class="small">@Fmt.Date(c.StartDate) — @(c.EndDate.HasValue ? Fmt.Date(c.EndDate) : "चालू")</td>
+            <td class="num">@Fmt.Inr(c.MonthlyValue)</td><td>@(c.IsActive ? "सक्रिय" : "निष्क्रिय")</td>
+            @if (canEdit)
+            {
+                <td class="text-nowrap"><a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@c.Id">✎</a>
+                    <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline" data-confirm="Hatana hai?"><button class="btn btn-sm btn-outline-danger">✕</button></form></td>
+            }
+        </tr>
+    }
+    </tbody>
+</table>
+</div>
+<div class="small text-muted">कुल @Model.Count</div>

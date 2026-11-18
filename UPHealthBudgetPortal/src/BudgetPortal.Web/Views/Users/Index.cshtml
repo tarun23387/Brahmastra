@@ -1,0 +1,33 @@
+@model List<(ApplicationUser User, string Role)>
+@{ ViewData["Title"] = "यूज़र"; }
+<div class="page-head"><h1>यूज़र / Logins</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-primary" asp-action="Edit" asp-route-role="@Roles.Facility">+ CMS/CMO</a>
+        <a class="btn btn-sm btn-primary" asp-action="Edit" asp-route-role="@Roles.Vendor">+ वेंडर</a>
+        <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-role="@Roles.Department">+ विभाग</a>
+    </div>
+</div>
+<form method="get" class="filter-bar row g-2">
+    <div class="col-auto"><select name="role" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">सभी भूमिकायें</option>
+        @foreach (var r in Roles.All) { <option value="@r" selected="@(ViewBag.Role == r)">@Roles.Label(r)</option> }
+    </select></div>
+    <div class="col-auto"><input name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="User ID / नाम" /></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary">खोजें</button></div>
+</form>
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle">
+    <thead><tr><th>User ID</th><th>नाम</th><th>भूमिका</th><th>जुड़ा हुआ</th><th>मोबाइल</th><th>स्थिति</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var (u, role) in Model)
+    {
+        <tr class="@(u.IsActive ? "" : "text-muted")">
+            <td><code>@u.UserName</code></td><td>@u.FullName</td><td>@Roles.Label(role)</td>
+            <td class="small">@(u.Facility != null ? $"{u.Facility.District?.Code}-{u.Facility.District?.NameHi}-{u.Facility.DdoCode} {u.Facility.NameHi}" : u.Vendor?.Name)</td>
+            <td>@u.PhoneNumber</td><td>@(u.IsActive ? "सक्रिय" : "बंद")@(u.LockoutEnd > DateTimeOffset.Now ? " (locked)" : "")</td>
+            <td><a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@u.Id">✎</a></td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>

@@ -1,0 +1,12 @@
+@model List<FinancialYear>
+@{ ViewData["Title"] = "वित्तीय वर्ष"; }
+<div class="page-head"><h1>वित्तीय वर्ष / Financial years</h1><a class="btn btn-sm btn-primary" asp-action="Edit">+ नया वर्ष</a></div>
+<table class="table table-sm" style="max-width:700px">
+    <thead><tr><th>वर्ष</th><th>आरम्भ</th><th>अंत</th><th>चालू</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var f in Model)
+    {
+        <tr><td>@f.Name</td><td>@Fmt.Date(f.StartDate)</td><td>@Fmt.Date(f.EndDate)</td><td>@(f.IsCurrent ? "✓ चालू" : "")</td><td><a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@f.Id">✎</a></td></tr>
+    }
+    </tbody>
+</table>

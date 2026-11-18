@@ -1,0 +1,17 @@
+@model VendorContract
+@{ ViewData["Title"] = "अनुबंध"; }
+<div class="page-head"><h1>वेंडर अनुबंध</h1></div>
+<form asp-action="Edit" method="post" class="card" style="max-width:900px"><div class="card-body">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+    <div class="row g-3">
+        <div class="col-md-6"><label class="form-label required">वेंडर</label><select asp-for="VendorId" class="form-select" asp-items="ViewBag.Vendors"><option value="">-- चुनें --</option></select><span asp-validation-for="VendorId" class="text-danger small"></span></div>
+        <div class="col-md-6"><label class="form-label required">सेवा</label><select asp-for="Service" class="form-select" asp-items="LookupService.Services(Model.Id == 0 ? null : Model.Service)"></select></div>
+        <div class="col-12"><label class="form-label required">चिकित्सालय</label><select asp-for="FacilityId" class="form-select" asp-items="ViewBag.Facilities"><option value="">-- चुनें --</option></select><span asp-validation-for="FacilityId" class="text-danger small"></span></div>
+        <div class="col-md-4"><label class="form-label">अनुबंध / GeM / टेंडर सं.</label><input asp-for="ContractNo" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label required">आरम्भ</label><input asp-for="StartDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">अंत</label><input asp-for="EndDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" /><span asp-validation-for="EndDate" class="text-danger small"></span></div>
+        <div class="col-md-2"><label class="form-label">मासिक मूल्य</label><input asp-for="MonthlyValue" class="form-control text-end" /></div>
+        <div class="col-12 form-check ms-2"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">सक्रिय</label></div>
+    </div>
+</div><div class="card-footer bg-white"><button class="btn btn-primary">Save</button> <a asp-action="Index" class="btn btn-outline-secondary">रद्द</a></div></form>

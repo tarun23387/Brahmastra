@@ -1,0 +1,50 @@
+@model VendorStatementVm
+@{ ViewData["Title"] = Model.Id == 0 ? "बिल / प्राप्ति दर्ज करें" : "बिल / प्राप्ति संपादन"; }
+<div class="page-head"><h1>@ViewData["Title"]</h1></div>
+<form asp-action="Edit" method="post" class="card" style="max-width:900px">
+    <div class="card-body">
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label asp-for="VendorContractId" class="form-label required"></label>
+                <select asp-for="VendorContractId" class="form-select" asp-items="ViewBag.Contracts"><option value="">-- चुनें --</option></select>
+                <span asp-validation-for="VendorContractId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="FinancialYearId" class="form-label required"></label>
+                <select asp-for="FinancialYearId" class="form-select" asp-items="ViewBag.Fys"></select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="BillMonth" class="form-label required"></label>
+                <select id="BillMonth" name="BillMonth" class="form-select"></select>
+                <span asp-validation-for="BillMonth" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4"><label asp-for="BillNo" class="form-label"></label><input asp-for="BillNo" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="BillSubmittedOn" class="form-label"></label><input asp-for="BillSubmittedOn" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="BillAmount" class="form-label required"></label><input asp-for="BillAmount" class="form-control text-end" /><span asp-validation-for="BillAmount" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="AmountReceived" class="form-label"></label><input asp-for="AmountReceived" class="form-control text-end" /><span asp-validation-for="AmountReceived" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="LastReceivedOn" class="form-label"></label><input asp-for="LastReceivedOn" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" /><span asp-validation-for="LastReceivedOn" class="text-danger small"></span></div>
+            <div class="col-12"><label asp-for="Remarks" class="form-label"></label><input asp-for="Remarks" class="form-control" /></div>
+        </div>
+        <div class="alert alert-light border small mt-3 mb-0">
+            हर चिकित्सालय + सेवा + माह की <b>एक</b> entry रखें। भुगतान बाद में आये तो इसी entry को edit करके “अब तक प्राप्त” बढ़ा दें।
+            प्राप्त राशि TDS सहित लिखें (जितना बिल के विरुद्ध समायोजित हुआ), ताकि CMS के भुगतान से मिलान हो सके।
+        </div>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2">
+        <button class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">रद्द करें</a>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    const fyStarts = @Json.Serialize(ViewBag.FyStarts);
+    const fySel = document.getElementById('FinancialYearId');
+    const mSel = document.getElementById('BillMonth');
+    const initial = '@(Model.BillMonth?.ToString("yyyy-MM-dd"))';
+    fySel.addEventListener('change', () => fillMonths(mSel, fyStarts[fySel.value], ''));
+    fillMonths(mSel, fyStarts[fySel.value], initial);
+</script>
+}

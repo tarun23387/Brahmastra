@@ -1,0 +1,20 @@
+@model AllotmentVm
+@{ var letter = (SanctionLetter)ViewBag.Letter; ViewData["Title"] = "आवंटन"; }
+<div class="page-head"><h1>चिकित्सालय-वार आवंटन — @letter.LetterNo</h1></div>
+<form asp-action="Allotment" method="post" class="card" style="max-width:800px">
+    <div class="card-body">
+        <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="SanctionLetterId" />
+        <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+        <div class="mb-3"><label asp-for="FacilityId" class="form-label required"></label>
+            <select asp-for="FacilityId" class="form-select" asp-items="ViewBag.Facilities"><option value="">-- चुनें --</option></select>
+            <span asp-validation-for="FacilityId" class="text-danger small"></span>
+            <div class="small text-muted">सूची में नहीं है? <a asp-controller="Facilities" asp-action="Edit" target="_blank">नया चिकित्सालय जोड़ें</a> या Excel import करें (अपने आप बन जायेगा)।</div>
+        </div>
+        <div class="mb-3"><label asp-for="Amount" class="form-label required"></label><input asp-for="Amount" class="form-control text-end" /><span asp-validation-for="Amount" class="text-danger small"></span></div>
+        <div class="mb-3"><label asp-for="ClaimantReference" class="form-label"></label><input asp-for="ClaimantReference" class="form-control" placeholder="@letter.DirectorateReference" /></div>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2">
+        <button class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@letter.Id">रद्द करें</a>
+    </div>
+</form>

@@ -1,0 +1,160 @@
+@model DashboardData
+@{
+    ViewData["Title"] = "Dashboard";
+    var maxMonth = Model.Months.Count == 0 ? 0 : Math.Max(1, Model.Months.Max(m => Math.Max(m.Paid, m.VendorBilled)));
+}
+<div class="page-head">
+    <h1>विभागीय डैशबोर्ड — वित्तीय वर्ष @(Model.Fy?.Name ?? "-")</h1>
+    <form method="get" class="d-flex gap-2 auto-submit">
+        <select name="fyId" class="form-select form-select-sm" asp-items="ViewBag.Fys"></select>
+        <select name="service" class="form-select form-select-sm" asp-items="LookupService.Services((ServiceType?)ViewBag.Service)"><option value="">सभी सेवायें</option></select>
+        <select name="districtId" class="form-select form-select-sm" asp-items="ViewBag.Districts"><option value="">सभी जनपद</option></select>
+    </form>
+</div>
+
+@if (Model.Fy == null)
+{
+    <div class="alert alert-info">Pehle vittiya varsh banayein (Master → वित्तीय वर्ष).</div>
+    return;
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg"><div class="kpi">
+        <div class="label">स्वीकृत (आवंटन आदेश) / Sanctioned</div>
+        <div class="value">@Fmt.Inr(Model.Sanctioned, false)</div>
+        <div class="sub">@Model.LetterCount आदेश</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi">
+        <div class="label">चिकित्सालयों को आवंटित / Allotted</div>
+        <div class="value">@Fmt.Inr(Model.Allotted, false)</div>
+        <div class="sub">@Model.FacilityCount चिकित्सालय · अनावंटित @Fmt.Inr(Model.Sanctioned - Model.Allotted, false)</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi ok">
+        <div class="label">CMS/CMO द्वारा भुगतान / Paid</div>
+        <div class="value">@Fmt.Inr(Model.Paid, false)</div>
+        <div class="sub">@Fmt.Pct(Model.Paid, Model.Allotted) उपयोग</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi warn">
+        <div class="label">शेष (आवंटित − भुगतान) / Balance</div>
+        <div class="value">@Fmt.Inr(Model.Balance, false)</div>
+        <div class="sub">चिकित्सालयों के पास</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi bad">
+        <div class="label">वेंडर का बकाया / Vendor pending</div>
+        <div class="value">@Fmt.Inr(Model.VendorPending, false)</div>
+        <div class="sub">बिल @Fmt.Inr(Model.VendorBilled, false) − प्राप्त @Fmt.Inr(Model.VendorReceived, false)</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi @(Model.MismatchCount > 0 ? "bad" : "ok")">
+        <div class="label">मिलान में अंतर / Mismatches</div>
+        <div class="value">@Model.MismatchCount</div>
+        <div class="sub"><a asp-controller="Reports" asp-action="Reconciliation" asp-route-fyId="@Model.Fy.Id">देखें →</a></div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between">
+                <span>आवंटन आदेश-वार उपयोग / Sanction letters</span>
+                @if (User.CanEditBudget())
+                {
+                    <a class="btn btn-sm btn-primary" asp-controller="SanctionLetters" asp-action="Edit">+ नया आवंटन आदेश</a>
+                }
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>पत्र संख्या</th><th>दिनांक</th><th>सेवा</th><th class="num">स्वीकृत</th><th class="num">भुगतान</th><th class="num">शेष</th><th>उपयोग</th></tr></thead>
+                    <tbody>
+                    @foreach (var l in Model.Letters)
+                    {
+                        <tr>
+                            <td><a asp-controller="SanctionLetters" asp-action="Details" asp-route-id="@l.LetterId">@l.LetterNo</a></td>
+                            <td>@Fmt.Date(l.LetterDate)</td>
+                            <td class="small">@l.Services</td>
+                            <td class="num">@Fmt.Inr(l.LetterTotal)</td>
+                            <td class="num">@Fmt.Inr(l.Paid)</td>
+                            <td class="num">@Ui.Money(l.Balance)</td>
+                            <td>@Ui.Meter(l.Paid, l.Allotted)</td>
+                        </tr>
+                    }
+                    @if (Model.Letters.Count == 0)
+                    {
+                        <tr><td colspan="7" class="text-muted text-center py-3">Is varsh ka koi aavantan aadesh darj nahi hai.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">सेवा-वार / Service-wise</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>सेवा</th><th class="num">CMS भुगतान</th><th class="num">वेंडर बिल</th><th class="num">वेंडर को प्राप्त</th><th class="num">वेंडर बकाया</th></tr></thead>
+                    <tbody>
+                    @foreach (var s in Model.Services)
+                    {
+                        <tr><td>@s.Service.Label()</td><td class="num">@Fmt.Inr(s.CmsPaid)</td><td class="num">@Fmt.Inr(s.VendorBilled)</td><td class="num">@Fmt.Inr(s.VendorReceived)</td><td class="num">@Fmt.Inr(s.VendorPending)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">माह-वार भुगतान (नीला) / Month-wise payments</div>
+            <div class="card-body">
+                <div class="bar-chart">
+                    @foreach (var m in Model.Months)
+                    {
+                        var h = (double)(m.Paid / maxMonth) * 100;
+                        <div class="col" title="@Fy.MonthLabel(m.Month): भुगतान Rs. @Fmt.Inr(m.Paid) | वेंडर बिल Rs. @Fmt.Inr(m.VendorBilled)">
+                            <div class="bar" style="height:@h.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                            <div class="lbl">@m.Month.ToString("MMM", System.Globalization.CultureInfo.InvariantCulture)</div>
+                        </div>
+                    }
+                </div>
+                <div class="small text-muted mt-1">भुगतान दिनांक के अनुसार। बार पर माउस ले जाकर राशि देखें।</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-header">त्रैमासिक / Quarter-wise</div>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>तिमाही</th><th class="num">स्वीकृत</th><th class="num">भुगतान</th></tr></thead>
+                <tbody>
+                @foreach (var q in Model.Quarters)
+                {
+                    <tr><td>@Fy.QuarterLabel(q.Quarter)</td><td class="num">@Fmt.Inr(q.Sanctioned)</td><td class="num">@Fmt.Inr(q.Paid)</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between"><span>सबसे कम उपयोग वाले चिकित्सालय</span><a class="small" asp-controller="Reports" asp-action="Facilities" asp-route-fyId="@Model.Fy.Id">सभी →</a></div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>चिकित्सालय</th><th class="num">शेष</th><th>उपयोग</th></tr></thead>
+                    <tbody>
+                    @foreach (var f in Model.LowUtilisation)
+                    {
+                        <tr><td class="small">@f.DistrictCode-@f.District-@f.DdoCode<br />@f.Facility</td><td class="num">@Fmt.Inr(f.Balance)</td><td>@Ui.Meter(f.Paid, f.Allotted)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between"><span>जनपद-वार / District-wise</span><a class="small" asp-controller="Reports" asp-action="Districts" asp-route-fyId="@Model.Fy.Id">पूरा →</a></div>
+            <div class="table-responsive" style="max-height:360px">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>जनपद</th><th class="num">आवंटित</th><th class="num">भुगतान</th><th>उपयोग</th></tr></thead>
+                    <tbody>
+                    @foreach (var d in Model.Districts)
+                    {
+                        <tr><td>@d.Code-@d.District</td><td class="num">@Fmt.Inr(d.Allotted, false)</td><td class="num">@Fmt.Inr(d.Paid, false)</td><td>@Ui.Meter(d.Paid, d.Allotted)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

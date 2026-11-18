@@ -1,0 +1,11 @@
+@{ ViewData["Title"] = "चिकित्सालय चुनें"; }
+<div class="page-head"><h1>किस चिकित्सालय का भुगतान दर्ज करना है?</h1></div>
+<div class="card" style="max-width:700px"><div class="card-body">
+    <form method="get" class="mb-3 auto-submit">
+        <select name="districtId" class="form-select" asp-items="ViewBag.Districts"><option value="">-- जनपद चुनें --</option></select>
+    </form>
+    <form method="get" asp-action="Edit">
+        <select name="facilityId" class="form-select mb-3" asp-items="ViewBag.Facilities" required><option value="">-- चिकित्सालय चुनें --</option></select>
+        <button class="btn btn-primary">आगे बढ़ें →</button>
+    </form>
+</div></div>

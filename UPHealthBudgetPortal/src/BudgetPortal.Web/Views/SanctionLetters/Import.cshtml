@@ -1,0 +1,40 @@
+@model SanctionLetter
+@{ ViewData["Title"] = "Excel import"; var res = ViewBag.Result as ImportResult; }
+<div class="page-head"><h1>Excel से चिकित्सालय-वार आवंटन — @Model.LetterNo</h1></div>
+<div class="row g-3">
+    <div class="col-lg-6">
+        <form asp-action="Import" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="card">
+            <div class="card-body">
+                @if (ViewBag.Error is string e) { <div class="alert alert-danger">@e</div> }
+                @if (res != null && !res.Ok)
+                {
+                    <div class="alert alert-danger small">
+                        <b>Kuch bhi save nahi hua.</b> In lines ko theek karke file dobara upload karein:
+                        <ul class="mb-0">@foreach (var er in res.Errors.Take(50)) { <li>@er</li> }</ul>
+                    </div>
+                }
+                <label class="form-label required">Excel file (.xlsx)</label>
+                <input type="file" name="file" accept=".xlsx" class="form-control mb-3" />
+                <button class="btn btn-success">⬆ Upload &amp; Import</button>
+                <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">वापस</a>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-6">
+        <div class="card"><div class="card-body small">
+            <h6>फ़ाइल कैसी हो?</h6>
+            <p>पत्र की तालिका जैसी ही — पहली row heading, उसके बाद हर चिकित्सालय की एक row:</p>
+            <table class="table table-sm table-bordered">
+                <thead><tr><th>A: अधिकारी / जनपद</th><th>B: धनराशि</th><th>C: दावेदार (optional)</th></tr></thead>
+                <tbody><tr><td>02-सहारनपुर-2662-मुख्य चिकित्सा अधीक्षक, --एस.बी.डी. चिकित्सालय - सहारनपुर</td><td>2930457</td><td>…</td></tr></tbody>
+            </table>
+            <ul>
+                <li>जनपद या चिकित्सालय पहले से नहीं है तो अपने आप बन जायेगा (जनपद कोड + DDO कोड से पहचान)।</li>
+                <li>उसी आदेश में वही चिकित्सालय दोबारा import करने पर धनराशि update हो जायेगी।</li>
+                <li>“योग” वाली row अपने आप छोड़ दी जाती है।</li>
+                <li>एक भी row गलत हो तो कुछ भी save नहीं होगा — पहले सब सुधारें।</li>
+            </ul>
+            <a class="btn btn-sm btn-outline-primary" asp-action="Template">⬇ खाली Template डाउनलोड करें</a>
+        </div></div>
+    </div>
+</div>

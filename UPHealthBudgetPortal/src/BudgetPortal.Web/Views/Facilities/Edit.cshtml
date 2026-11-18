@@ -1,0 +1,18 @@
+@model Facility
+@{ ViewData["Title"] = "चिकित्सालय"; }
+<div class="page-head"><h1>चिकित्सालय / कार्यालय</h1></div>
+<form asp-action="Edit" method="post" class="card" style="max-width:900px"><div class="card-body">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+    <div class="row g-3">
+        <div class="col-md-5"><label class="form-label required">जनपद</label><select asp-for="DistrictId" class="form-select" asp-items="ViewBag.Districts"><option value="">-- चुनें --</option></select><span asp-validation-for="DistrictId" class="text-danger small"></span></div>
+        <div class="col-md-3"><label class="form-label required">DDO कोड (2662...)</label><input asp-for="DdoCode" class="form-control" /><span asp-validation-for="DdoCode" class="text-danger small"></span></div>
+        <div class="col-md-4"><label class="form-label">अधिकारी प्रकार</label><select asp-for="OfficerType" class="form-select" asp-items="LookupService.EnumItems<OfficerType>(Model.OfficerType)"></select></div>
+        <div class="col-md-6"><label class="form-label">पदनाम (पत्र अनुसार)</label><input asp-for="OfficerDesignation" class="form-control" placeholder="मुख्य चिकित्सा अधीक्षक" /></div>
+        <div class="col-md-6"><label class="form-label required">चिकित्सालय का नाम (हिन्दी)</label><input asp-for="NameHi" class="form-control" /><span asp-validation-for="NameHi" class="text-danger small"></span></div>
+        <div class="col-md-6"><label class="form-label">Name (English)</label><input asp-for="NameEn" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">मोबाइल</label><input asp-for="ContactMobile" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">ईमेल</label><input asp-for="ContactEmail" class="form-control" /></div>
+        <div class="col-12 form-check ms-2"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">सक्रिय</label></div>
+    </div>
+</div><div class="card-footer bg-white"><button class="btn btn-primary">Save</button> <a asp-action="Index" class="btn btn-outline-secondary">रद्द</a></div></form>

@@ -1,0 +1,38 @@
+@model List<LetterUtilRow>
+@{ ViewData["Title"] = "आवंटन आदेश"; var fy = ViewBag.Fy as FinancialYear; }
+<div class="page-head">
+    <h1>आवंटन आदेश / Sanction letters — @fy?.Name</h1>
+    <div class="d-flex gap-2">
+        <form method="get" class="d-flex gap-2 auto-submit">
+            <select name="fyId" class="form-select form-select-sm" asp-items="ViewBag.Fys"></select>
+            <select name="service" class="form-select form-select-sm" asp-items="LookupService.Services((ServiceType?)ViewBag.Service)"><option value="">सभी सेवायें</option></select>
+        </form>
+        @if (User.CanEditBudget())
+        {
+            <a class="btn btn-sm btn-primary text-nowrap" asp-action="Edit">+ नया आवंटन आदेश</a>
+        }
+    </div>
+</div>
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle">
+    <thead><tr><th>पत्र संख्या</th><th>दिनांक</th><th>तिमाही</th><th>सेवा</th><th class="num">पत्र में कुल</th><th class="num">चिकित्सालयों को आवंटित</th><th class="num">अनावंटित</th><th class="num">भुगतान</th><th class="num">शेष</th><th>उपयोग</th></tr></thead>
+    <tbody>
+    @foreach (var l in Model)
+    {
+        <tr>
+            <td><a asp-action="Details" asp-route-id="@l.LetterId" class="fw-semibold">@l.LetterNo</a><div class="small text-muted">@l.FacilityCount चिकित्सालय</div></td>
+            <td>@Fmt.Date(l.LetterDate)</td>
+            <td class="small">@Fy.QuarterLabel(l.Quarter)</td>
+            <td class="small">@l.Services</td>
+            <td class="num">@Fmt.Inr(l.LetterTotal)</td>
+            <td class="num">@Fmt.Inr(l.Allotted)</td>
+            <td class="num">@Ui.Diff(l.Unallotted)</td>
+            <td class="num">@Fmt.Inr(l.Paid)</td>
+            <td class="num">@Ui.Money(l.Balance)</td>
+            <td style="min-width:130px">@Ui.Meter(l.Paid, l.Allotted)</td>
+        </tr>
+    }
+    </tbody>
+    <tfoot><tr><td colspan="4">योग</td><td class="num">@Fmt.Inr(Model.Sum(x => x.LetterTotal))</td><td class="num">@Fmt.Inr(Model.Sum(x => x.Allotted))</td><td class="num">@Fmt.Inr(Model.Sum(x => x.Unallotted))</td><td class="num">@Fmt.Inr(Model.Sum(x => x.Paid))</td><td class="num">@Fmt.Inr(Model.Sum(x => x.Balance))</td><td></td></tr></tfoot>
+</table>
+</div>

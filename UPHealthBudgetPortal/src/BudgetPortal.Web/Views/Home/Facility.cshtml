@@ -1,0 +1,87 @@
+@model FacilityHomeVm
+@{
+    ViewData["Title"] = "मेरा डैशबोर्ड";
+    var allotted = Model.Allotments.Sum(a => a.Amount);
+    var paid = Model.Allotments.Sum(a => a.Paid);
+    var pending = Model.Vendors.Sum(v => v.VendorPending);
+}
+<div class="page-head">
+    <div>
+        <h1>@Model.Facility.NameHi</h1>
+        <div class="text-muted small">@Model.Facility.District?.Code-@Model.Facility.District?.NameHi · DDO @Model.Facility.DdoCode · @Model.Facility.OfficerDesignation</div>
+    </div>
+    <form method="get" class="d-flex gap-2 auto-submit">
+        <select name="fyId" class="form-select form-select-sm" asp-items="ViewBag.Fys"></select>
+        <a class="btn btn-sm btn-primary text-nowrap" asp-controller="Payments" asp-action="Edit">+ नया भुगतान दर्ज करें</a>
+    </form>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="kpi"><div class="label">आवंटित / Allotted</div><div class="value">@Fmt.Inr(allotted, false)</div><div class="sub">@Model.Allotments.Count आवंटन आदेश</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi ok"><div class="label">भुगतान किया / Paid</div><div class="value">@Fmt.Inr(paid, false)</div><div class="sub">@Fmt.Pct(paid, allotted) उपयोग</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi warn"><div class="label">शेष / Balance</div><div class="value">@Fmt.Inr(allotted - paid, false)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi @(Model.MismatchCount > 0 ? "bad" : "ok")"><div class="label">वेंडर बकाया / मिलान अंतर</div><div class="value">@Fmt.Inr(pending, false)</div><div class="sub">@Model.MismatchCount माह में अंतर · <a asp-controller="Reports" asp-action="Reconciliation">देखें</a></div></div></div>
+</div>
+
+<div class="alert alert-light border small">
+    <b>स्मरण:</b> आवंटित धनराशि से केवल वित्तीय वर्ष @Model.Fy?.Name की देयता का भुगतान किया जा सकता है। व्यय विवरण प्रत्येक माह की <b>10 तारीख</b> तक अद्यतन करें।
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header">मेरे आवंटन / My allotments</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>आदेश</th><th>सेवा</th><th class="num">आवंटित</th><th class="num">भुगतान</th><th class="num">शेष</th><th>उपयोग</th></tr></thead>
+                    <tbody>
+                    @foreach (var a in Model.Allotments)
+                    {
+                        <tr><td>@a.LetterNo<div class="small text-muted">@Fmt.Date(a.LetterDate)</div></td><td class="small">@a.Services</td>
+                            <td class="num">@Fmt.Inr(a.Amount)</td><td class="num">@Fmt.Inr(a.Paid)</td><td class="num">@Ui.Money(a.Balance)</td><td>@Ui.Meter(a.Paid, a.Amount)</td></tr>
+                    }
+                    @if (Model.Allotments.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-muted text-center py-3">Is varsh abhi koi aavantan nahi hua hai.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header">मेरे वेंडर / Vendors</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>वेंडर</th><th class="num">मेरा भुगतान</th><th class="num">वेंडर: प्राप्त</th><th class="num">वेंडर: बकाया</th><th class="num">अंतर</th></tr></thead>
+                    <tbody>
+                    @foreach (var v in Model.Vendors)
+                    {
+                        <tr><td>@v.Vendor<div class="small text-muted">@v.Services</div></td><td class="num">@Fmt.Inr(v.CmsPaid)</td><td class="num">@Fmt.Inr(v.VendorReceived)</td><td class="num">@Fmt.Inr(v.VendorPending)</td><td class="num">@Ui.Diff(v.Difference)</td></tr>
+                    }
+                    @if (Model.Vendors.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-muted text-center py-3">Koi vendor anubandh darj nahi hai - vibhag se sampark karein.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between"><span>हाल के भुगतान / Recent payments</span><a class="small" asp-controller="Payments" asp-action="Index">सभी →</a></div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead><tr><th>दिनांक</th><th>वेंडर</th><th>सेवा</th><th>बिल माह</th><th class="num">भुगतान</th><th>Ref</th></tr></thead>
+            <tbody>
+            @foreach (var p in Model.RecentPayments)
+            {
+                <tr><td>@Fmt.Date(p.PaymentDate)</td><td>@p.VendorContract?.Vendor?.Name</td><td>@p.VendorContract?.Service.Short()</td><td>@Fy.MonthLabel(p.BillMonth)</td><td class="num">@Fmt.Inr(p.PaidAmount)</td><td class="small">@p.TransactionRef</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

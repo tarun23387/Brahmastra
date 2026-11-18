@@ -1,0 +1,35 @@
+@model UserVm
+@{ ViewData["Title"] = "यूज़र"; }
+<div class="page-head"><h1>@(Model.Id == null ? "नया यूज़र" : "यूज़र संपादन")</h1></div>
+<form asp-action="Edit" method="post" class="card" style="max-width:800px"><div class="card-body">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+    <div class="row g-3">
+        <div class="col-md-4"><label asp-for="UserName" class="form-label required"></label>
+            @if (Model.Id == null) { <input asp-for="UserName" class="form-control" placeholder="cms_sre_2662" /> }
+            else { <input asp-for="UserName" class="form-control" readonly /> }
+            <span asp-validation-for="UserName" class="text-danger small"></span></div>
+        <div class="col-md-8"><label asp-for="FullName" class="form-label required"></label><input asp-for="FullName" class="form-control" /><span asp-validation-for="FullName" class="text-danger small"></span></div>
+        <div class="col-md-4"><label asp-for="Role" class="form-label required"></label>
+            <select asp-for="Role" class="form-select" id="roleSel">
+                @foreach (var r in Roles.All) { <option value="@r">@Roles.Label(r)</option> }
+            </select></div>
+        <div class="col-md-8 role-Facility"><label asp-for="FacilityId" class="form-label required"></label><select asp-for="FacilityId" class="form-select" asp-items="ViewBag.Facilities"><option value="">-- चुनें --</option></select><span asp-validation-for="FacilityId" class="text-danger small"></span></div>
+        <div class="col-md-8 role-Vendor"><label asp-for="VendorId" class="form-label required"></label><select asp-for="VendorId" class="form-select" asp-items="ViewBag.Vendors"><option value="">-- चुनें --</option></select><span asp-validation-for="VendorId" class="text-danger small"></span></div>
+        <div class="col-md-4"><label asp-for="PhoneNumber" class="form-label"></label><input asp-for="PhoneNumber" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Password" class="form-label @(Model.Id == null ? "required" : "")"></label><input asp-for="Password" class="form-control" autocomplete="new-password" />
+            <div class="small text-muted">@(Model.Id == null ? "8+ अक्षर, Capital, अंक, चिन्ह" : "खाली छोड़ें = पुराना ही रहेगा")</div><span asp-validation-for="Password" class="text-danger small"></span></div>
+        <div class="col-12 form-check ms-2"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">सक्रिय (बंद करने पर लॉगिन नहीं होगा)</label></div>
+    </div>
+</div><div class="card-footer bg-white"><button class="btn btn-primary">Save</button> <a asp-action="Index" class="btn btn-outline-secondary">रद्द</a></div></form>
+@section Scripts {
+<script>
+    const sel = document.getElementById('roleSel');
+    function sync() {
+        document.querySelectorAll('.role-Facility').forEach(e => e.style.display = sel.value === 'Facility' ? '' : 'none');
+        document.querySelectorAll('.role-Vendor').forEach(e => e.style.display = sel.value === 'Vendor' ? '' : 'none');
+    }
+    sel.addEventListener('change', sync); sync();
+</script>
+}

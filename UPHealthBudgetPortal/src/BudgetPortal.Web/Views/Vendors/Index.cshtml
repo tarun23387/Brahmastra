@@ -1,0 +1,27 @@
+@model List<Vendor>
+@{ ViewData["Title"] = "वेंडर"; var canEdit = User.CanEditBudget(); }
+<div class="page-head"><h1>वेंडर / Service providers</h1>@if (canEdit) { <a class="btn btn-sm btn-primary" asp-action="Edit">+ नया वेंडर</a> }</div>
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle">
+    <thead><tr><th>नाम</th><th>GSTIN / PAN</th><th>संपर्क</th><th>सेवायें</th><th class="num">अनुबंध</th><th>स्थिति</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var v in Model)
+    {
+        <tr class="@(v.IsActive ? "" : "text-muted")">
+            <td>@v.Name</td><td class="small">@v.Gstin<br />@v.Pan</td><td class="small">@v.ContactPerson<br />@v.Mobile @v.Email</td>
+            <td>@Ui.ServiceBadges(v.Contracts.Select(c => c.Service).Distinct())</td>
+            <td class="num"><a asp-controller="Contracts" asp-action="Index" asp-route-vendorId="@v.Id">@v.Contracts.Count(c => c.IsActive)</a></td>
+            <td>@(v.IsActive ? "सक्रिय" : "निष्क्रिय")</td>
+            <td class="text-nowrap">
+                <a class="btn btn-sm btn-outline-primary" asp-controller="Reports" asp-action="Reconciliation" asp-route-VendorId="@v.Id">मिलान</a>
+                @if (canEdit)
+                {
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@v.Id">✎</a>
+                    <a class="btn btn-sm btn-outline-success" asp-controller="Contracts" asp-action="Edit" asp-route-vendorId="@v.Id">+ अनुबंध</a>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>

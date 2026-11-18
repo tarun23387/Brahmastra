@@ -1,0 +1,87 @@
+@model PaymentVm
+@{
+    ViewData["Title"] = Model.Id == 0 ? "नया भुगतान" : "भुगतान संपादन";
+    var fac = (Facility)ViewBag.Facility;
+}
+<div class="page-head">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <div class="small text-muted">@fac.District?.Code-@fac.District?.NameHi-@fac.DdoCode · @fac.NameHi</div>
+    </div>
+</div>
+<form asp-action="Edit" method="post" class="card" style="max-width:980px">
+    <div class="card-body">
+        <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="FacilityId" />
+        <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="VendorContractId" class="form-label required"></label>
+                <select asp-for="VendorContractId" class="form-select" asp-items="ViewBag.Contracts"><option value="">-- वेंडर / सेवा चुनें --</option></select>
+                <span asp-validation-for="VendorContractId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="AllotmentId" class="form-label required"></label>
+                <select asp-for="AllotmentId" class="form-select">
+                    <option value="">-- पहले वेंडर चुनें --</option>
+                </select>
+                <span asp-validation-for="AllotmentId" class="text-danger small"></span>
+                <div id="balHint" class="small text-muted"></div>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="BillMonth" class="form-label required"></label>
+                <select id="BillMonth" name="BillMonth" class="form-select"></select>
+                <span asp-validation-for="BillMonth" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3"><label asp-for="VendorBillNo" class="form-label"></label><input asp-for="VendorBillNo" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="BillAmount" class="form-label"></label><input asp-for="BillAmount" class="form-control text-end" /><span asp-validation-for="BillAmount" class="text-danger small"></span></div>
+            <div class="col-md-3"><label asp-for="PenaltyAmount" class="form-label"></label><input asp-for="PenaltyAmount" class="form-control text-end" /></div>
+            <div class="col-md-3"><label asp-for="PaidAmount" class="form-label required"></label><input asp-for="PaidAmount" class="form-control text-end fw-semibold" /><span asp-validation-for="PaidAmount" class="text-danger small"></span></div>
+            <div class="col-md-3"><label asp-for="TdsAmount" class="form-label"></label><input asp-for="TdsAmount" class="form-control text-end" /><span asp-validation-for="TdsAmount" class="text-danger small"></span></div>
+            <div class="col-md-3"><label asp-for="PaymentDate" class="form-label required"></label><input asp-for="PaymentDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" /><span asp-validation-for="PaymentDate" class="text-danger small"></span></div>
+            <div class="col-md-3"><label asp-for="PaymentMode" class="form-label"></label><select asp-for="PaymentMode" class="form-select" asp-items="LookupService.EnumItems<PaymentMode>(Model.PaymentMode)"></select></div>
+            <div class="col-md-4"><label asp-for="TransactionRef" class="form-label"></label><input asp-for="TransactionRef" class="form-control" /></div>
+            <div class="col-md-8"><label asp-for="Remarks" class="form-label"></label><input asp-for="Remarks" class="form-control" /></div>
+        </div>
+        <div class="alert alert-light border small mt-3 mb-0">
+            <b>भुगतान (TDS सहित)</b> = वह राशि जो आवंटन से खर्च हुई (वेंडर को नेट + कटा TDS)। पेनाल्टी वेंडर को नहीं दी जाती, इसलिए आवंटन से नहीं घटती।
+            बिल माह उसी वित्तीय वर्ष का होना चाहिए जिसका आवंटन है (विगत वर्ष की देयता इस धनराशि से नहीं)।
+        </div>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2">
+        <button class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">रद्द करें</a>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    // Sirf wahi aavantan dikhao jo chune gaye vendor ki seva ke liye hain.
+    const allotments = @Json.Serialize(ViewBag.Allotments);
+    const contractSvc = @Json.Serialize(ViewBag.ContractService);
+    const selected = @Json.Serialize(Model.AllotmentId);
+    const selMonth = '@(Model.BillMonth?.ToString("yyyy-MM-dd"))';
+    const curFyStart = '@ViewBag.CurrentFyStart';
+    const mSel = document.getElementById('BillMonth');
+    const cSel = document.getElementById('VendorContractId');
+    const aSel = document.getElementById('AllotmentId');
+    const hint = document.getElementById('balHint');
+
+    function fill() {
+        const svc = contractSvc[cSel.value];
+        aSel.innerHTML = '';
+        const list = svc === undefined ? [] : allotments.filter(a => a.services.includes(svc));
+        aSel.add(new Option(svc === undefined ? '-- पहले वेंडर चुनें --' : (list.length ? '-- आवंटन चुनें --' : 'इस सेवा का कोई आवंटन नहीं'), ''));
+        list.forEach(a => aSel.add(new Option(a.text, a.id, false, a.id === selected)));
+        if (list.length === 1) aSel.value = list[0].id;
+        showBal();
+    }
+    function showBal() {
+        const a = allotments.find(x => String(x.id) === aSel.value);
+        hint.textContent = a ? ('इस आवंटन में शेष: Rs. ' + a.balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })) : '';
+        fillMonths(mSel, a ? a.fyStart : curFyStart, mSel.value || selMonth);
+    }
+    cSel.addEventListener('change', fill);
+    aSel.addEventListener('change', showBal);
+    fill();
+</script>
+}

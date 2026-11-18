@@ -1,0 +1,21 @@
+@model ReportPageVm<VendorRow>
+@{ ViewData["Title"] = "वेंडर-वार रिपोर्ट"; ViewData["Fields"] = "district,service,vendor"; }
+<div class="page-head"><h1>वेंडर-वार: बिल, भुगतान, बकाया एवं अंतर — @Model.Fy?.Name</h1></div>
+<partial name="_Filter" model="Model.Filter" view-data="ViewData" />
+<div class="alert alert-light border small">
+    <b>CMS भुगतान</b> = CMS/CMO ने पोर्टल पर जितना भुगतान दर्ज किया · <b>वेंडर को प्राप्त</b> = वेंडर ने जितना मिला बताया ·
+    <b>अंतर</b> = CMS भुगतान − वेंडर प्राप्त (0 होना चाहिए; अंतर है तो <a asp-action="Reconciliation" asp-route-FyId="@Model.Filter.FyId">मिलान रिपोर्ट</a> देखें)।
+</div>
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle">
+    <thead><tr><th>वेंडर</th><th>सेवायें</th><th class="num">चिकित्सालय</th><th class="num">वेंडर बिल</th><th class="num">CMS भुगतान</th><th class="num">वेंडर को प्राप्त</th><th class="num">वेंडर बकाया</th><th class="num">अंतर</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Rows)
+    {
+        <tr><td>@r.Vendor</td><td class="small">@r.Services</td><td class="num">@r.Facilities</td><td class="num">@Fmt.Inr(r.VendorBilled)</td><td class="num">@Fmt.Inr(r.CmsPaid)</td><td class="num">@Fmt.Inr(r.VendorReceived)</td><td class="num">@Fmt.Inr(r.VendorPending)</td>
+            <td class="num"><a asp-action="Reconciliation" asp-route-FyId="@Model.Filter.FyId" asp-route-VendorId="@r.VendorId" class="text-decoration-none">@Ui.Diff(r.Difference)</a></td></tr>
+    }
+    </tbody>
+    <tfoot><tr><td colspan="3">योग</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.VendorBilled))</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.CmsPaid))</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.VendorReceived))</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.VendorPending))</td><td class="num">@Ui.Diff(Model.Rows.Sum(r => r.Difference))</td></tr></tfoot>
+</table>
+</div>

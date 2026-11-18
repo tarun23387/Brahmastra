@@ -1,0 +1,17 @@
+@model ReportPageVm<DistrictRow>
+@{ ViewData["Title"] = "जनपद-वार रिपोर्ट"; ViewData["Fields"] = "letter,service"; }
+<div class="page-head"><h1>जनपद-वार आवंटन, भुगतान एवं शेष — @Model.Fy?.Name</h1></div>
+<partial name="_Filter" model="Model.Filter" view-data="ViewData" />
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle">
+    <thead><tr><th>कोड</th><th>जनपद</th><th class="num">आवंटित</th><th class="num">भुगतान</th><th class="num">शेष</th><th>उपयोग</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Rows)
+    {
+        <tr><td>@r.Code</td><td>@r.District</td><td class="num">@Fmt.Inr(r.Allotted)</td><td class="num">@Fmt.Inr(r.Paid)</td><td class="num">@Ui.Money(r.Balance)</td><td style="min-width:140px">@Ui.Meter(r.Paid, r.Allotted)</td>
+            <td><a class="small" asp-action="Facilities" asp-route-FyId="@Model.Filter.FyId" asp-route-Service="@Model.Filter.Service" asp-route-LetterId="@Model.Filter.LetterId" asp-route-DistrictId="@r.DistrictId">चिकित्सालय →</a></td></tr>
+    }
+    </tbody>
+    <tfoot><tr><td colspan="2">योग</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.Allotted))</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.Paid))</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.Balance))</td><td colspan="2"></td></tr></tfoot>
+</table>
+</div>

@@ -1,0 +1,49 @@
+@model SanctionLetterVm
+@{ ViewData["Title"] = Model.Id == 0 ? "नया आवंटन आदेश" : "आवंटन आदेश संपादन"; }
+<div class="page-head"><h1>@ViewData["Title"]</h1></div>
+<form asp-action="Edit" method="post" enctype="multipart/form-data" class="card">
+    <div class="card-body">
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+        <div class="row g-3">
+            <div class="col-md-3"><label asp-for="FinancialYearId" class="form-label required"></label><select asp-for="FinancialYearId" class="form-select" asp-items="ViewBag.Fys"></select></div>
+            <div class="col-md-5"><label asp-for="LetterNo" class="form-label required"></label><input asp-for="LetterNo" class="form-control" placeholder="128-17F-नि0व0-2026-27" /><span asp-validation-for="LetterNo" class="text-danger small"></span></div>
+            <div class="col-md-2"><label asp-for="LetterDate" class="form-label required"></label><input asp-for="LetterDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" /><span asp-validation-for="LetterDate" class="text-danger small"></span></div>
+            <div class="col-md-2"><label asp-for="TotalAmount" class="form-label required"></label><input asp-for="TotalAmount" class="form-control text-end" /><span asp-validation-for="TotalAmount" class="text-danger small"></span></div>
+
+            <div class="col-12">
+                <label class="form-label required">सेवा / Services (इस पत्र में किन सेवाओं के लिए धनराशि है)</label>
+                <div class="d-flex flex-wrap gap-3">
+                    @foreach (var s in Enum.GetValues<ServiceType>())
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="Services" value="@s" id="svc_@s" @(Model.Services.Contains(s) ? "checked" : "") />
+                            <label class="form-check-label" for="svc_@s">@s.Label()</label>
+                        </div>
+                    }
+                </div>
+                <span asp-validation-for="Services" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12"><label asp-for="Subject" class="form-label"></label><textarea asp-for="Subject" class="form-control" rows="2"></textarea></div>
+            <div class="col-md-6"><label asp-for="GoReference" class="form-label"></label><input asp-for="GoReference" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="DirectorateReference" class="form-label"></label><input asp-for="DirectorateReference" class="form-control" /></div>
+            <div class="col-md-2"><label asp-for="GrantNo" class="form-label"></label><input asp-for="GrantNo" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="HeadOfAccount" class="form-label"></label><input asp-for="HeadOfAccount" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="StandardItem" class="form-label"></label><input asp-for="StandardItem" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Scheme" class="form-label"></label><input asp-for="Scheme" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="SignedBy" class="form-label"></label><input asp-for="SignedBy" class="form-control" /></div>
+            <div class="col-md-8">
+                <label asp-for="Attachment" class="form-label"></label>
+                <input asp-for="Attachment" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control" />
+                @if (Model.ExistingAttachment != null) { <div class="small text-muted">वर्तमान: @Model.ExistingAttachment (नई फ़ाइल चुनने पर बदल जायेगी)</div> }
+                <span asp-validation-for="Attachment" class="text-danger small"></span>
+            </div>
+            <div class="col-12"><label asp-for="Remarks" class="form-label"></label><textarea asp-for="Remarks" class="form-control" rows="2"></textarea></div>
+        </div>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2">
+        <button class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" asp-action="@(Model.Id == 0 ? "Index" : "Details")" asp-route-id="@(Model.Id == 0 ? null : Model.Id)">रद्द करें</a>
+    </div>
+</form>

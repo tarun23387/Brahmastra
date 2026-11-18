@@ -1,0 +1,48 @@
+@model List<VendorStatement>
+@{
+    ViewData["Title"] = "वेंडर बिल / प्राप्ति";
+    var fy = ViewBag.Fy as FinancialYear;
+    var isVendor = User.IsInRole(Roles.Vendor);
+}
+<div class="page-head">
+    <h1>@(isVendor ? "मेरे बिल व प्राप्ति" : "वेंडर द्वारा बताये गये बिल व प्राप्ति") — @fy?.Name</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-success" href="?@(Context.Request.QueryString.Value?.TrimStart('?'))&export=xlsx">⬇ Excel</a>
+        @if (isVendor) { <a class="btn btn-sm btn-primary" asp-action="Edit">+ बिल / प्राप्ति दर्ज करें</a> }
+    </div>
+</div>
+<form method="get" class="filter-bar row g-2 auto-submit">
+    <div class="col-auto"><select name="fyId" class="form-select form-select-sm" asp-items="ViewBag.Fys"></select></div>
+    @if (!isVendor) { <div class="col-auto"><select name="vendorId" class="form-select form-select-sm" asp-items="ViewBag.Vendors"><option value="">सभी वेंडर</option></select></div> }
+    <div class="col-auto"><select name="service" class="form-select form-select-sm" asp-items="LookupService.Services((ServiceType?)ViewBag.Service)"><option value="">सभी सेवायें</option></select></div>
+</form>
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle">
+    <thead><tr>@if (!isVendor) { <th>वेंडर</th> }<th>चिकित्सालय</th><th>सेवा</th><th>बिल माह</th><th>बिल सं. / जमा</th><th class="num">बिल</th><th class="num">प्राप्त</th><th class="num">बकाया</th><th>अंतिम प्राप्ति</th>@if (isVendor) { <th></th> }</tr></thead>
+    <tbody>
+    @foreach (var s in Model)
+    {
+        <tr>
+            @if (!isVendor) { <td>@s.VendorContract?.Vendor?.Name</td> }
+            <td class="small">@s.VendorContract?.Facility?.District?.Code-@s.VendorContract?.Facility?.District?.NameHi-@s.VendorContract?.Facility?.DdoCode<br />@s.VendorContract?.Facility?.NameHi</td>
+            <td class="small">@s.VendorContract?.Service.Short()</td>
+            <td>@Fy.MonthLabel(s.BillMonth)</td>
+            <td class="small">@s.BillNo<br />@Fmt.Date(s.BillSubmittedOn)</td>
+            <td class="num">@Fmt.Inr(s.BillAmount)</td>
+            <td class="num">@Fmt.Inr(s.AmountReceived)</td>
+            <td class="num @(s.Pending > 0 ? "neg fw-semibold" : "")">@Fmt.Inr(s.Pending)</td>
+            <td>@Fmt.Date(s.LastReceivedOn)</td>
+            @if (isVendor)
+            {
+                <td class="text-nowrap">
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@s.Id">✎</a>
+                    <form asp-action="Delete" asp-route-id="@s.Id" method="post" class="d-inline" data-confirm="Yeh entry hatani hai?"><button class="btn btn-sm btn-outline-danger">✕</button></form>
+                </td>
+            }
+        </tr>
+    }
+    @if (Model.Count == 0) { <tr><td colspan="10" class="text-center text-muted py-4">कोई entry नहीं।</td></tr> }
+    </tbody>
+    <tfoot><tr><td colspan="@(isVendor ? 4 : 5)">योग</td><td class="num">@Fmt.Inr(Model.Sum(s => s.BillAmount))</td><td class="num">@Fmt.Inr(Model.Sum(s => s.AmountReceived))</td><td class="num">@Fmt.Inr(Model.Sum(s => s.Pending))</td><td colspan="2"></td></tr></tfoot>
+</table>
+</div>

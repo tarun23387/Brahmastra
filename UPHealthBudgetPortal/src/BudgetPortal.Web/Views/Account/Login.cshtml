@@ -1,0 +1,25 @@
+@model LoginVm
+@{ ViewData["Title"] = "Login"; }
+<div class="login-wrap">
+    <div class="card">
+        <div class="card-header text-center py-3">लॉगिन / Sign in</div>
+        <div class="card-body">
+            <form asp-action="Login" method="post">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+                <div class="mb-3">
+                    <label asp-for="UserName" class="form-label"></label>
+                    <input asp-for="UserName" class="form-control" autofocus autocomplete="username" />
+                    <span asp-validation-for="UserName" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+                <button class="btn btn-primary w-100">लॉगिन करें</button>
+            </form>
+        </div>
+    </div>
+    <p class="text-center small text-muted mt-3">विभाग / CMS-CMO / वेंडर — सभी के लिए एक ही लॉगिन पेज। User ID admin से प्राप्त करें।</p>
+</div>

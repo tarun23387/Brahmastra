@@ -1,0 +1,113 @@
+﻿<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - बजट निगरानी पोर्टल</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<header class="gov-band">
+    <div class="container-fluid d-flex align-items-center gap-3 py-2">
+        <div class="emblem">उ.प्र.</div>
+        <div>
+            <div class="small opacity-75">महानिदेशालय, चिकित्सा एवं स्वास्थ्य सेवायें, उत्तर प्रदेश</div>
+            <div class="fw-semibold">आई0एम0ई0पी0 सेवा बजट एवं भुगतान निगरानी पोर्टल <span class="opacity-75 fw-normal">/ Budget &amp; Payment Monitoring</span></div>
+        </div>
+    </div>
+</header>
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+        <div class="container-fluid">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Menu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto">
+                    @if (User.IsDept())
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Dashboard">डैशबोर्ड</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="SanctionLetters" asp-action="Index">आवंटन आदेश / Sanctions</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Payments" asp-action="Index">CMS भुगतान</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="VendorStatements" asp-action="Index">वेंडर विवरण</a></li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">रिपोर्ट</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" asp-controller="Reports" asp-action="Facilities">चिकित्सालय-वार / Facility-wise</a></li>
+                                <li><a class="dropdown-item" asp-controller="Reports" asp-action="Districts">जनपद-वार / District-wise</a></li>
+                                <li><a class="dropdown-item" asp-controller="Reports" asp-action="Vendors">वेंडर-वार / Vendor-wise</a></li>
+                                <li><a class="dropdown-item" asp-controller="Reports" asp-action="Reconciliation">मिलान (CMS vs Vendor)</a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">मास्टर</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" asp-controller="Facilities" asp-action="Index">चिकित्सालय / Facilities</a></li>
+                                <li><a class="dropdown-item" asp-controller="Vendors" asp-action="Index">वेंडर / Vendors</a></li>
+                                <li><a class="dropdown-item" asp-controller="Contracts" asp-action="Index">अनुबंध / Vendor Contracts</a></li>
+                                @if (User.CanEditBudget())
+                                {
+                                    <li><a class="dropdown-item" asp-controller="Districts" asp-action="Index">जनपद / Districts</a></li>
+                                }
+                                @if (User.IsInRole(Roles.Admin))
+                                {
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-controller="FinancialYears" asp-action="Index">वित्तीय वर्ष</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Users" asp-action="Index">यूज़र / Logins</a></li>
+                                }
+                            </ul>
+                        </li>
+                    }
+                    else if (User.IsInRole(Roles.Facility))
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Facility">मेरा डैशबोर्ड</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Payments" asp-action="Edit">+ नया भुगतान</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Payments" asp-action="Index">भुगतान सूची</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Reports" asp-action="Vendors">वेंडर-वार</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Reports" asp-action="Reconciliation">मिलान</a></li>
+                    }
+                    else if (User.IsInRole(Roles.Vendor))
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Vendor">मेरा डैशबोर्ड</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="VendorStatements" asp-action="Edit">+ बिल / प्राप्ति</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="VendorStatements" asp-action="Index">मेरे बिल</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Reports" asp-action="Reconciliation">मिलान</a></li>
+                    }
+                </ul>
+                <div class="d-flex align-items-center gap-2 small">
+                    <span class="text-muted">@User.FullName()</span>
+                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Account" asp-action="ChangePassword">पासवर्ड</a>
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                        <button class="btn btn-sm btn-outline-danger">लॉगआउट</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+}
+
+<main class="container-fluid py-3">
+    @if (TempData["ok"] is string ok)
+    {
+        <div class="alert alert-success alert-dismissible fade show">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["err"] is string err)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @RenderBody()
+</main>
+
+<footer class="border-top py-2 small text-muted text-center no-print">
+    आई0एम0ई0पी0 सेवा बजट निगरानी पोर्टल &middot; सभी धनराशि रुपये में
+</footer>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,19 @@
+@model ReportPageVm<FacilityUtilRow>
+@{ ViewData["Title"] = "चिकित्सालय-वार रिपोर्ट"; ViewData["Fields"] = "district,letter,service"; }
+<div class="page-head"><h1>चिकित्सालय-वार आवंटन, भुगतान एवं शेष — @Model.Fy?.Name</h1></div>
+<partial name="_Filter" model="Model.Filter" view-data="ViewData" />
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle">
+    <thead><tr><th>#</th><th>जनपद</th><th>DDO</th><th>अधिकारी / चिकित्सालय</th><th class="num">आवंटित</th><th class="num">भुगतान</th><th class="num">शेष</th><th>उपयोग</th><th>अंतिम भुगतान</th></tr></thead>
+    <tbody>
+    @{ var i = 0; }
+    @foreach (var r in Model.Rows)
+    {
+        <tr><td>@(++i)</td><td>@r.DistrictCode-@r.District</td><td>@r.DdoCode</td><td class="small">@r.Officer<br /><b>@r.Facility</b></td>
+            <td class="num">@Fmt.Inr(r.Allotted)</td><td class="num">@Fmt.Inr(r.Paid)</td><td class="num">@Ui.Money(r.Balance)</td>
+            <td style="min-width:120px">@Ui.Meter(r.Paid, r.Allotted)</td><td>@(r.LastPayment.HasValue ? Fmt.Date(r.LastPayment) : "— भुगतान नहीं")</td></tr>
+    }
+    </tbody>
+    <tfoot><tr><td colspan="4">योग (@Model.Rows.Count चिकित्सालय)</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.Allotted))</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.Paid))</td><td class="num">@Fmt.Inr(Model.Rows.Sum(r => r.Balance))</td><td>@Ui.Meter(Model.Rows.Sum(r => r.Paid), Model.Rows.Sum(r => r.Allotted))</td><td></td></tr></tfoot>
+</table>
+</div>

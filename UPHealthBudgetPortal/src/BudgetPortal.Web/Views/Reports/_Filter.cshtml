@@ -1,0 +1,31 @@
+@model ReportFilter
+@{
+    // ViewData["Fields"] = "district,letter,service,vendor" - kaun se filter dikhane hain
+    var fields = (ViewData["Fields"] as string ?? "").Split(',');
+    bool Show(string f) => fields.Contains(f);
+    var extra = ViewData["Extra"] as Microsoft.AspNetCore.Html.IHtmlContent;
+}
+<form method="get" class="filter-bar row g-2 align-items-center auto-submit">
+    <div class="col-auto"><select name="FyId" class="form-select form-select-sm" asp-items="ViewBag.Fys"></select></div>
+    @if (Show("district") && User.IsDept())
+    {
+        <div class="col-auto"><select name="DistrictId" class="form-select form-select-sm" asp-items="ViewBag.Districts"><option value="">सभी जनपद</option></select></div>
+    }
+    @if (Show("letter"))
+    {
+        <div class="col-auto"><select name="LetterId" class="form-select form-select-sm" asp-items="ViewBag.Letters"><option value="">सभी आवंटन आदेश</option></select></div>
+    }
+    @if (Show("service"))
+    {
+        <div class="col-auto"><select name="Service" class="form-select form-select-sm" asp-items="LookupService.Services(Model.Service)"><option value="">सभी सेवायें</option></select></div>
+    }
+    @if (Show("vendor") && !User.IsInRole(Roles.Vendor))
+    {
+        <div class="col-auto"><select name="VendorId" class="form-select form-select-sm" asp-items="ViewBag.Vendors"><option value="">सभी वेंडर</option></select></div>
+    }
+    @extra
+    <div class="col-auto ms-auto d-flex gap-2">
+        <button type="submit" name="export" value="xlsx" class="btn btn-sm btn-outline-success">⬇ Excel</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()">🖨 Print</button>
+    </div>
+</form>
