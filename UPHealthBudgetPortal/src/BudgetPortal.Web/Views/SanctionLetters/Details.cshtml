@@ -39,8 +39,8 @@
         </div></div>
     </div>
     <div class="col-lg-4">
-        <div class="kpi mb-2"><div class="label">पत्र में कुल धनराशि</div><div class="value">@Fmt.Inr(Model.TotalAmount)</div></div>
-        <div class="kpi @(Math.Abs(Model.TotalAmount - allotted) < 1 ? "ok" : "warn")">
+        <div class="kpi mb-2" style="height:auto"><div class="label">पत्र में कुल धनराशि</div><div class="value">@Fmt.Inr(Model.TotalAmount)</div></div>
+        <div class="kpi @(Math.Abs(Model.TotalAmount - allotted) < 1 ? "ok" : "warn")" style="height:auto">
             <div class="label">चिकित्सालय-वार जोड़ (@rows.Count)</div>
             <div class="value">@Fmt.Inr(allotted)</div>
             <div class="sub">@(Math.Abs(Model.TotalAmount - allotted) < 1 ? "✓ पत्र के योग से मेल खाता है" : $"अंतर Rs. {Fmt.Inr(Model.TotalAmount - allotted)} — सभी लाइनें दर्ज करें")</div>
