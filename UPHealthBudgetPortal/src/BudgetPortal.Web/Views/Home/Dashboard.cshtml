@@ -39,6 +39,10 @@
         <div class="label">वेंडर का बकाया / Vendor pending</div>
         <div class="value">@Fmt.Inr(Model.VendorPending, false)</div>
         <div class="sub">बिल @Fmt.Inr(Model.VendorBilled, false) − प्राप्त @Fmt.Inr(Model.VendorReceived, false)</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi @((int)ViewBag.OverdueReturns > 0 ? "bad" : "ok")">
+        <div class="label">मासिक विवरण विलंबित</div>
+        <div class="value">@ViewBag.OverdueReturns</div>
+        <div class="sub">10 तारीख निकल गई · <a asp-controller="MonthlyReturns" asp-action="Compliance" asp-route-fyId="@Model.Fy.Id" asp-route-onlyOverdue="true">देखें →</a></div></div></div>
     <div class="col-6 col-lg"><div class="kpi @(Model.MismatchCount > 0 ? "bad" : "ok")">
         <div class="label">मिलान में अंतर / Mismatches</div>
         <div class="value">@Model.MismatchCount</div>

@@ -5,6 +5,7 @@
     var isDept = User.IsDept();
     var canEdit = User.IsInRole(Roles.Facility) || User.CanEditBudget();
     var q = Context.Request.Query;
+    var locked = (HashSet<(int, DateOnly)>)ViewBag.Locked;
 }
 <div class="page-head">
     <h1>CMS/CMO द्वारा वेंडर को भुगतान — @fy?.Name</h1>
@@ -44,8 +45,15 @@
             @if (canEdit)
             {
                 <td class="text-nowrap">
-                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@p.Id">✎</a>
-                    <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="d-inline" data-confirm="Yeh bhugtan entry hatani hai?"><button class="btn btn-sm btn-outline-danger">✕</button></form>
+                    @if (locked.Contains((p.Allotment!.FacilityId, Fy.MonthStart(p.PaymentDate))))
+                    {
+                        <span class="small text-muted" title="इस माह का मासिक विवरण जमा हो चुका है">🔒 Locked</span>
+                    }
+                    else
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@p.Id">✎</a>
+                        <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="d-inline" data-confirm="Yeh bhugtan entry hatani hai?"><button class="btn btn-sm btn-outline-danger">✕</button></form>
+                    }
                 </td>
             }
         </tr>

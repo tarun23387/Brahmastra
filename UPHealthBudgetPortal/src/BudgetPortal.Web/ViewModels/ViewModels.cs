@@ -90,12 +90,12 @@ public class PaymentVm
 
     [MaxLength(100), Display(Name = "वेंडर बिल संख्या")] public string? VendorBillNo { get; set; }
 
-    [Range(0, 10000000000), Display(Name = "बिल धनराशि (Rs.)")] public decimal BillAmount { get; set; }
+    [Range(0, 10000000000), Display(Name = "बिल धनराशि (GST सहित) Rs.")] public decimal BillAmount { get; set; }
 
     [Range(1, 10000000000, ErrorMessage = "Bhugtan dhanrashi bharein"), Display(Name = "भुगतान (TDS सहित) Rs.")]
     public decimal PaidAmount { get; set; }
 
-    [Range(0, 10000000000), Display(Name = "TDS / GST-TDS (Rs.)")] public decimal TdsAmount { get; set; }
+    [Range(0, 10000000000), Display(Name = "TDS / GST-TDS (भुगतान में शामिल) Rs.")] public decimal TdsAmount { get; set; }
     [Range(0, 10000000000), Display(Name = "पेनाल्टी / कटौती (Rs.)")] public decimal PenaltyAmount { get; set; }
 
     [Required, DataType(DataType.Date), Display(Name = "भुगतान दिनांक")]
@@ -123,7 +123,7 @@ public class VendorStatementVm
     [MaxLength(100), Display(Name = "बिल संख्या")] public string? BillNo { get; set; }
     [DataType(DataType.Date), Display(Name = "बिल जमा दिनांक")] public DateOnly? BillSubmittedOn { get; set; }
 
-    [Range(1, 10000000000, ErrorMessage = "Bill dhanrashi bharein"), Display(Name = "बिल धनराशि (Rs.)")]
+    [Range(1, 10000000000, ErrorMessage = "Bill dhanrashi bharein"), Display(Name = "बिल धनराशि (GST सहित) Rs.")]
     public decimal BillAmount { get; set; }
 
     [Range(0, 10000000000), Display(Name = "अब तक प्राप्त (TDS सहित) Rs.")]

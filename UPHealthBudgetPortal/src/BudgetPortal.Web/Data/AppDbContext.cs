@@ -23,6 +23,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Allotment> Allotments => Set<Allotment>();
     public DbSet<FacilityPayment> FacilityPayments => Set<FacilityPayment>();
     public DbSet<VendorStatement> VendorStatements => Set<VendorStatement>();
+    public DbSet<MonthlyReturn> MonthlyReturns => Set<MonthlyReturn>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -71,6 +72,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         b.Entity<VendorStatement>().HasOne(x => x.VendorContract).WithMany()
             .HasForeignKey(x => x.VendorContractId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<VendorStatement>().HasOne(x => x.FinancialYear).WithMany()
+            .HasForeignKey(x => x.FinancialYearId).OnDelete(DeleteBehavior.Restrict);
+
+        b.Entity<MonthlyReturn>().HasIndex(x => new { x.FacilityId, x.Month }).IsUnique();
+        b.Entity<MonthlyReturn>().HasOne(x => x.Facility).WithMany()
+            .HasForeignKey(x => x.FacilityId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<MonthlyReturn>().HasOne(x => x.FinancialYear).WithMany()
             .HasForeignKey(x => x.FinancialYearId).OnDelete(DeleteBehavior.Restrict);
 
         // SQLite (sirf local demo) decimal ko SUM/ORDER nahi kar pata, isliye wahan double mein store karo.

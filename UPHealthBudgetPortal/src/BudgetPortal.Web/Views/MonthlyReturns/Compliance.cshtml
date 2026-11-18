@@ -1,0 +1,57 @@
+@model ComplianceData
+@{ ViewData["Title"] = "मासिक विवरण स्थिति"; var onlyOverdue = (bool)ViewBag.OnlyOverdue; }
+<div class="page-head"><h1>मासिक व्यय विवरण — जमा स्थिति @Model.Fy?.Name</h1></div>
+<form method="get" class="filter-bar row g-2 align-items-center auto-submit">
+    <div class="col-auto"><select name="fyId" class="form-select form-select-sm" asp-items="ViewBag.Fys"></select></div>
+    <div class="col-auto"><select name="districtId" class="form-select form-select-sm" asp-items="ViewBag.Districts"><option value="">सभी जनपद</option></select></div>
+    <div class="col-auto"><select name="onlyOverdue" class="form-select form-select-sm">
+        <option value="false" selected="@(!onlyOverdue)">सभी चिकित्सालय</option>
+        <option value="true" selected="@onlyOverdue">केवल विलंबित वाले</option></select></div>
+    <div class="col-auto ms-auto d-flex gap-2">
+        <button type="submit" name="export" value="xlsx" class="btn btn-sm btn-outline-success">⬇ Excel</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()">🖨 Print</button>
+    </div>
+</form>
+<div class="d-flex flex-wrap gap-3 mb-2 small">
+    <span><span class="ms ms-ok">✓</span> समय पर जमा: @Model.Count(MonthStatus.Submitted)</span>
+    <span><span class="ms ms-late">✓</span> देर से जमा: @Model.Count(MonthStatus.SubmittedLate)</span>
+    <span><span class="ms ms-due">!</span> देय (10 तारीख तक): @Model.Count(MonthStatus.Due)</span>
+    <span><span class="ms ms-over">✕</span> विलंबित: @Model.Count(MonthStatus.Overdue)</span>
+    <span><span class="ms ms-na">…</span> माह चालू</span>
+</div>
+<div class="table-responsive">
+<table class="table table-sm table-bordered matrix align-middle">
+    <thead><tr><th>जनपद-DDO</th><th>चिकित्सालय</th>@foreach (var m in Model.Months) { <th>@Fy.MonthLabel(m)</th> }<th>विलंबित</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Rows)
+    {
+        <tr>
+            <td class="small text-nowrap">@r.DistrictCode-@r.District-@r.DdoCode</td>
+            <td class="small">@r.Facility</td>
+            @foreach (var m in Model.Months)
+            {
+                <td>
+                @if (r.Cells.TryGetValue(m, out var c))
+                {
+                    var sym = c.Status switch { MonthStatus.Submitted or MonthStatus.SubmittedLate => "✓", MonthStatus.Due => "!", MonthStatus.Overdue => "✕", _ => "…" };
+                    var tip = MonthlyReturnService.Label(c.Status) + (c.SubmittedOn.HasValue ? " " + c.SubmittedOn.Value.ToString("dd-MM-yyyy") : "") + (c.WasUnlocked ? " (unlock किया गया)" : "");
+                    if (c.ReturnId.HasValue)
+                    {
+                        <a asp-action="Details" asp-route-id="@c.ReturnId" class="ms @MonthlyReturnService.Css(c.Status)" title="@tip">@sym@(c.WasUnlocked ? "↺" : "")</a>
+                    }
+                    else
+                    {
+                        <span class="ms @MonthlyReturnService.Css(c.Status)" title="@tip">@sym</span>
+                    }
+                }
+                else { <span class="text-muted">—</span> }
+                </td>
+            }
+            <td class="@(r.Overdue > 0 ? "text-danger fw-bold" : "")">@r.Overdue</td>
+        </tr>
+    }
+    @if (Model.Rows.Count == 0) { <tr><td colspan="@(Model.Months.Count + 3)" class="text-center text-muted py-4">कोई data नहीं</td></tr> }
+    </tbody>
+</table>
+</div>
+<div class="small text-muted">“—” = उस माह तक चिकित्सालय को इस वर्ष का आवंटन नहीं मिला था। ↺ = विभाग ने unlock किया, दोबारा जमा होना है। ✓ पर क्लिक करके विवरण देखें / unlock करें।</div>

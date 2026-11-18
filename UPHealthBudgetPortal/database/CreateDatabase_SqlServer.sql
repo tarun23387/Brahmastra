@@ -589,3 +589,70 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261118115419_MonthlyReturns'
+)
+BEGIN
+    CREATE TABLE [MonthlyReturns] (
+        [Id] int NOT NULL IDENTITY,
+        [FacilityId] int NOT NULL,
+        [FinancialYearId] int NOT NULL,
+        [Month] date NOT NULL,
+        [IsLocked] bit NOT NULL,
+        [SubmittedOn] datetime2 NULL,
+        [SubmittedBy] nvarchar(100) NULL,
+        [PaymentCount] int NOT NULL,
+        [MonthPaid] decimal(18,2) NOT NULL,
+        [CumulativePaid] decimal(18,2) NOT NULL,
+        [AllottedAsOn] decimal(18,2) NOT NULL,
+        [Remarks] nvarchar(500) NULL,
+        [UnlockedOn] datetime2 NULL,
+        [UnlockedBy] nvarchar(100) NULL,
+        [UnlockReason] nvarchar(500) NULL,
+        [UnlockCount] int NOT NULL,
+        [CreatedOn] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(100) NULL,
+        [UpdatedOn] datetime2 NULL,
+        [UpdatedBy] nvarchar(100) NULL,
+        CONSTRAINT [PK_MonthlyReturns] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_MonthlyReturns_Facilities_FacilityId] FOREIGN KEY ([FacilityId]) REFERENCES [Facilities] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_MonthlyReturns_FinancialYears_FinancialYearId] FOREIGN KEY ([FinancialYearId]) REFERENCES [FinancialYears] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261118115419_MonthlyReturns'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_MonthlyReturns_FacilityId_Month] ON [MonthlyReturns] ([FacilityId], [Month]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261118115419_MonthlyReturns'
+)
+BEGIN
+    CREATE INDEX [IX_MonthlyReturns_FinancialYearId] ON [MonthlyReturns] ([FinancialYearId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261118115419_MonthlyReturns'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261118115419_MonthlyReturns', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

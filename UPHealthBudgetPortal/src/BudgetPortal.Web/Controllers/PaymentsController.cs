@@ -19,9 +19,12 @@ public class PaymentsController : Controller
     private readonly AppDbContext _db;
     private readonly LookupService _lookup;
     private readonly ReportService _reports;
+    private readonly MonthlyReturnService _returns;
+    private const string LockedMsg = "Is mahine ka masik vivaran jama (lock) ho chuka hai. Badlav ke liye vibhag se unlock karwayein.";
 
-    public PaymentsController(AppDbContext db, LookupService lookup, ReportService reports)
+    public PaymentsController(AppDbContext db, LookupService lookup, ReportService reports, MonthlyReturnService returns)
     {
+        _returns = returns;
         _db = db;
         _lookup = lookup;
         _reports = reports;
@@ -68,6 +71,10 @@ public class PaymentsController : Controller
         }
         ViewBag.Vendors = await _lookup.Vendors(vendorId);
         ViewBag.Service = service;
+        var facIds = rows.Select(r => r.Allotment!.FacilityId).Distinct().ToList();
+        ViewBag.Locked = (await _db.MonthlyReturns.Where(r => r.IsLocked && facIds.Contains(r.FacilityId))
+            .Select(r => new { r.FacilityId, r.Month }).ToListAsync())
+            .Select(x => (x.FacilityId, x.Month)).ToHashSet();
         return View(rows);
     }
 
@@ -84,6 +91,11 @@ public class PaymentsController : Controller
         {
             var p = await LoadOwned(id.Value);
             if (p == null) return NotFound();
+            if (await _returns.IsLockedAsync(p.Allotment!.FacilityId, p.PaymentDate))
+            {
+                TempData["err"] = LockedMsg;
+                return RedirectToAction(nameof(Index));
+            }
             vm = new PaymentVm
             {
                 Id = p.Id, FacilityId = p.Allotment!.FacilityId, VendorContractId = p.VendorContractId, AllotmentId = p.AllotmentId,
@@ -107,6 +119,11 @@ public class PaymentsController : Controller
         {
             existing = await LoadOwned(vm.Id);
             if (existing == null) return NotFound();
+            if (await _returns.IsLockedAsync(existing.Allotment!.FacilityId, existing.PaymentDate))
+            {
+                TempData["err"] = LockedMsg;
+                return RedirectToAction(nameof(Index));
+            }
         }
 
         var contract = await _db.VendorContracts.FirstOrDefaultAsync(c => c.Id == vm.VendorContractId && c.FacilityId == vm.FacilityId);
@@ -130,6 +147,8 @@ public class PaymentsController : Controller
             if (vm.PaidAmount > balance)
                 ModelState.AddModelError(nameof(vm.PaidAmount), $"Is aavantan mein sirf Rs. {Fmt.Inr(balance)} shesh hai.");
         }
+        if (await _returns.IsLockedAsync(vm.FacilityId.Value, vm.PaymentDate))
+            ModelState.AddModelError(nameof(vm.PaymentDate), $"{Fy.MonthLabel(Fy.MonthStart(vm.PaymentDate))} ka masik vivaran lock hai - is mahine ki tithi mein bhugtan nahi jod sakte. Vibhag se unlock karwayein.");
         if (vm.PaymentDate > DateOnly.FromDateTime(DateTime.Today))
             ModelState.AddModelError(nameof(vm.PaymentDate), "Bhavishya ki tithi nahi ho sakti.");
         if (vm.BillAmount > 0 && vm.PaidAmount + vm.PenaltyAmount > vm.BillAmount * 1.0001m)
@@ -167,6 +186,11 @@ public class PaymentsController : Controller
     {
         var p = await LoadOwned(id);
         if (p == null) return NotFound();
+        if (await _returns.IsLockedAsync(p.Allotment!.FacilityId, p.PaymentDate))
+        {
+            TempData["err"] = LockedMsg;
+            return RedirectToAction(nameof(Index));
+        }
         _db.FacilityPayments.Remove(p);
         await _db.SaveChangesAsync();
         TempData["ok"] = "Bhugtan entry hata di gayi.";

@@ -17,7 +17,14 @@ var connStr = builder.Configuration.GetConnectionString("DefaultConnection")
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddDbContext<AppDbContext>(o =>
 {
-    if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase)) o.UseSqlite(connStr);
+    if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
+    {
+        // Fresh clone mein App_Data folder nahi hota - SQLite file ke liye bana do.
+        var dataSource = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connStr).DataSource;
+        var dir = Path.GetDirectoryName(Path.GetFullPath(dataSource, builder.Environment.ContentRootPath));
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        o.UseSqlite(connStr);
+    }
     else o.UseSqlServer(connStr, s => s.EnableRetryOnFailure());
 });
 
@@ -57,6 +64,7 @@ builder.Services.AddControllersWithViews(o =>
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<ExcelService>();
 builder.Services.AddScoped<LookupService>();
+builder.Services.AddScoped<MonthlyReturnService>();
 
 // Sanction letter ki PDF (scan 3-4 MB) upload ke liye.
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 25 * 1024 * 1024);

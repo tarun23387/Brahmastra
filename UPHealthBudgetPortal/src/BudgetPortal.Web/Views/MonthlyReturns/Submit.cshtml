@@ -1,0 +1,44 @@
+@model ReturnMonthRow
+@{
+    ViewData["Title"] = "मासिक विवरण जमा करें";
+    var fy = (FinancialYear)ViewBag.Fy;
+    var pays = (List<FacilityPayment>)ViewBag.Payments;
+}
+<div class="page-head"><h1>@Fy.MonthLabel(Model.Month) का मासिक व्यय विवरण जमा करें</h1></div>
+@if (Model.Status == MonthStatus.Overdue)
+{
+    <div class="alert alert-danger small">अंतिम तिथि @Fmt.Date(Model.DueDate) निकल चुकी है — विवरण "देर से जमा" दर्ज होगा।</div>
+}
+<div class="card mb-3">
+    <div class="card-header">इस माह के भुगतान (@pays.Count) — कुल Rs. @Fmt.Inr(Model.Paid)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead><tr><th>दिनांक</th><th>वेंडर</th><th>सेवा</th><th>बिल माह</th><th>आवंटन आदेश</th><th class="num">भुगतान</th><th class="num">TDS</th><th>Ref</th></tr></thead>
+            <tbody>
+            @foreach (var p in pays)
+            {
+                <tr><td>@Fmt.Date(p.PaymentDate)</td><td>@p.VendorContract?.Vendor?.Name</td><td>@p.VendorContract?.Service.Short()</td><td>@Fy.MonthLabel(p.BillMonth)</td>
+                    <td class="small">@p.Allotment?.SanctionLetter?.LetterNo</td><td class="num">@Fmt.Inr(p.PaidAmount)</td><td class="num">@Fmt.Inr(p.TdsAmount)</td><td class="small">@p.TransactionRef</td></tr>
+            }
+            @if (pays.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-3">इस माह कोई भुगतान नहीं — “शून्य (Nil)” विवरण जमा होगा।</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
+<form asp-action="Submit" method="post" class="card" style="max-width:800px">
+    <div class="card-body">
+        <input type="hidden" name="fyId" value="@fy.Id" />
+        <input type="hidden" name="month" value="@Model.Month.ToString("yyyy-MM-dd")" />
+        <label class="form-label">टिप्पणी (optional)</label>
+        <input name="remarks" class="form-control mb-3" maxlength="500" />
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="confirm" value="true" id="confirm" required />
+            <label class="form-check-label" for="confirm">मैं प्रमाणित करता/करती हूँ कि @Fy.MonthLabel(Model.Month) में किये गये सभी भुगतान ऊपर दर्ज हैं। जमा करने के बाद इस माह की entries lock हो जायेंगी।</label>
+        </div>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2">
+        <button class="btn btn-primary">🔒 जमा करें और Lock करें</button>
+        <a class="btn btn-outline-secondary" asp-controller="Payments" asp-action="Index">पहले भुगतान सुधारें</a>
+        <a class="btn btn-outline-secondary" asp-action="Index">रद्द</a>
+    </div>
+</form>

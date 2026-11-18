@@ -166,7 +166,7 @@ public class FacilityPayment : AuditableEntity
     /// <summary>Kis mahine ki seva ka bill (hamesha mahine ki 1 tarikh).</summary>
     public DateOnly BillMonth { get; set; }
     [MaxLength(100)] public string? VendorBillNo { get; set; }
-    /// <summary>Vendor ne jitne ka bill diya.</summary>
+    /// <summary>Vendor ne jitne ka bill diya (GST sahit).</summary>
     [Column(TypeName = "decimal(18,2)")] public decimal BillAmount { get; set; }
     /// <summary>Kul bhugtan (TDS sahit) - yahi aavantan se ghatta hai.</summary>
     [Column(TypeName = "decimal(18,2)")] public decimal PaidAmount { get; set; }
@@ -197,4 +197,45 @@ public class VendorStatement : AuditableEntity
     [MaxLength(500)] public string? Remarks { get; set; }
 
     [NotMapped] public decimal Pending => BillAmount - AmountReceived;
+}
+
+/// <summary>
+/// CMS/CMO ka masik vyay vivaran: kisi mahine ke bhugtan (bhugtan dinank ke hisaab se) jama karke lock karna.
+/// Lock ke baad us mahine ki bhugtan entry badli nahi ja sakti; vibhag kaaran likh kar unlock kar sakta hai.
+/// Agle mahine ki 10 tarikh tak jama karna hota hai (aavantan aadesh ki shart).
+/// </summary>
+public class MonthlyReturn : AuditableEntity
+{
+    public int FacilityId { get; set; }
+    public Facility? Facility { get; set; }
+    public int FinancialYearId { get; set; }
+    public FinancialYear? FinancialYear { get; set; }
+    /// <summary>Kis mahine ka vivaran (hamesha mahine ki 1 tarikh).</summary>
+    public DateOnly Month { get; set; }
+
+    public bool IsLocked { get; set; }
+    public DateTime? SubmittedOn { get; set; }
+    [MaxLength(100)] public string? SubmittedBy { get; set; }
+
+    // Jama karte samay ki sthiti (snapshot) - baad mein report ke liye.
+    public int PaymentCount { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal MonthPaid { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal CumulativePaid { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal AllottedAsOn { get; set; }
+    [MaxLength(500)] public string? Remarks { get; set; }
+
+    public DateTime? UnlockedOn { get; set; }
+    [MaxLength(100)] public string? UnlockedBy { get; set; }
+    [MaxLength(500)] public string? UnlockReason { get; set; }
+    /// <summary>Kitni baar unlock hua (audit).</summary>
+    public int UnlockCount { get; set; }
+
+    [NotMapped] public DateOnly DueDate => MonthlyReturnRules.DueDate(Month);
+    [NotMapped] public bool WasLate => SubmittedOn.HasValue && DateOnly.FromDateTime(SubmittedOn.Value) > DueDate;
+}
+
+public static class MonthlyReturnRules
+{
+    /// <summary>Agle mahine ki 10 tarikh.</summary>
+    public static DateOnly DueDate(DateOnly month) => new DateOnly(month.Year, month.Month, 1).AddMonths(1).AddDays(9);
 }

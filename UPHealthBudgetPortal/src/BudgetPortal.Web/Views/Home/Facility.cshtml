@@ -23,6 +23,17 @@
     <div class="col-6 col-lg-3"><div class="kpi @(Model.MismatchCount > 0 ? "bad" : "ok")"><div class="label">वेंडर बकाया / मिलान अंतर</div><div class="value">@Fmt.Inr(pending, false)</div><div class="sub">@Model.MismatchCount माह में अंतर · <a asp-controller="Reports" asp-action="Reconciliation">देखें</a></div></div></div>
 </div>
 
+@{ var dueReturns = (List<ReturnMonthRow>)ViewBag.PendingReturns; }
+@if (dueReturns.Count > 0)
+{
+    <div class="alert @(dueReturns.Any(p => p.Status == MonthStatus.Overdue) ? "alert-danger" : "alert-warning") d-flex flex-wrap align-items-center gap-2">
+        <b>मासिक विवरण जमा करें:</b>
+        @foreach (var p in dueReturns)
+        {
+            <a class="btn btn-sm @(p.Status == MonthStatus.Overdue ? "btn-danger" : "btn-warning")" asp-controller="MonthlyReturns" asp-action="Submit" asp-route-fyId="@Model.Fy!.Id" asp-route-month="@p.Month.ToString("yyyy-MM-dd")">@Fy.MonthLabel(p.Month) @(p.Status == MonthStatus.Overdue ? "(विलंबित)" : $"(अंतिम तिथि {Fmt.Date(p.DueDate)})")</a>
+        }
+    </div>
+}
 <div class="alert alert-light border small">
     <b>स्मरण:</b> आवंटित धनराशि से केवल वित्तीय वर्ष @Model.Fy?.Name की देयता का भुगतान किया जा सकता है। व्यय विवरण प्रत्येक माह की <b>10 तारीख</b> तक अद्यतन करें।
 </div>

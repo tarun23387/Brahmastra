@@ -15,9 +15,11 @@ public class HomeController : Controller
     private readonly AppDbContext _db;
     private readonly ReportService _reports;
     private readonly LookupService _lookup;
+    private readonly MonthlyReturnService _returns;
 
-    public HomeController(AppDbContext db, ReportService reports, LookupService lookup)
+    public HomeController(AppDbContext db, ReportService reports, LookupService lookup, MonthlyReturnService returns)
     {
+        _returns = returns;
         _db = db;
         _reports = reports;
         _lookup = lookup;
@@ -40,6 +42,7 @@ public class HomeController : Controller
         ViewBag.Districts = await _lookup.Districts(districtId);
         ViewBag.Service = service;
         ViewBag.DistrictId = districtId;
+        ViewBag.OverdueReturns = data.Fy == null ? 0 : await _returns.OverdueCountAsync(data.Fy, districtId);
         return View(data);
     }
 
@@ -74,6 +77,8 @@ public class HomeController : Controller
                 .OrderByDescending(p => p.PaymentDate).ThenByDescending(p => p.Id).Take(10).ToListAsync();
         }
         ViewBag.Fys = await _lookup.FinancialYears(fy?.Id);
+        ViewBag.PendingReturns = fy == null ? new List<ReturnMonthRow>()
+            : (await _returns.FacilityMonthsAsync(facId.Value, fy)).Where(r => r.CanSubmit).ToList();
         return View(vm);
     }
 

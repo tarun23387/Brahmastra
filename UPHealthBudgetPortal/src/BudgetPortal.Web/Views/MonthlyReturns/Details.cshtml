@@ -1,0 +1,65 @@
+@model MonthlyReturn
+@{
+    ViewData["Title"] = "मासिक विवरण";
+    var pays = (List<FacilityPayment>)ViewBag.Payments;
+    var status = MonthlyReturnService.StatusOf(Model.Month, Model, DateOnly.FromDateTime(DateTime.Today));
+    var livePaid = pays.Sum(p => p.PaidAmount);
+}
+<div class="page-head">
+    <div>
+        <h1>मासिक व्यय विवरण — @Fy.MonthLabel(Model.Month)</h1>
+        <div class="small text-muted">@Model.Facility?.District?.Code-@Model.Facility?.District?.NameHi-@Model.Facility?.DdoCode · @Model.Facility?.NameHi · वित्तीय वर्ष @Model.FinancialYear?.Name</div>
+    </div>
+    <span class="ms @MonthlyReturnService.Css(status) fs-6">@MonthlyReturnService.Label(status)</span>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-lg-7">
+        <div class="card h-100"><div class="card-body small">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">अंतिम तिथि</dt><dd class="col-sm-8">@Fmt.Date(Model.DueDate)</dd>
+                <dt class="col-sm-4">जमा किया</dt><dd class="col-sm-8">@(Model.SubmittedOn?.ToString("dd-MM-yyyy HH:mm") ?? "-") (@Model.SubmittedBy) @(Model.WasLate ? "— देर से" : "")</dd>
+                <dt class="col-sm-4">जमा समय: माह में भुगतान</dt><dd class="col-sm-8">Rs. @Fmt.Inr(Model.MonthPaid) (@Model.PaymentCount entries)</dd>
+                <dt class="col-sm-4">जमा समय: वर्ष में कुल भुगतान</dt><dd class="col-sm-8">Rs. @Fmt.Inr(Model.CumulativePaid) / आवंटित Rs. @Fmt.Inr(Model.AllottedAsOn)</dd>
+                @if (!string.IsNullOrEmpty(Model.Remarks)) { <dt class="col-sm-4">टिप्पणी</dt><dd class="col-sm-8">@Model.Remarks</dd> }
+                @if (Model.UnlockCount > 0)
+                {
+                    <dt class="col-sm-4 text-danger">अंतिम unlock</dt><dd class="col-sm-8 text-danger">@Model.UnlockedOn?.ToString("dd-MM-yyyy HH:mm") (@Model.UnlockedBy): @Model.UnlockReason — कुल @Model.UnlockCount बार</dd>
+                }
+            </dl>
+            @if (Model.IsLocked && Math.Abs(livePaid - Model.MonthPaid) >= 1)
+            {
+                <div class="alert alert-warning mt-2 mb-0">ध्यान दें: अभी के भुगतान (Rs. @Fmt.Inr(livePaid)) जमा समय से अलग हैं।</div>
+            }
+        </div></div>
+    </div>
+    <div class="col-lg-5">
+        @if (User.CanEditBudget() && Model.IsLocked)
+        {
+            <form asp-action="Unlock" asp-route-id="@Model.Id" method="post" class="card h-100" data-confirm="Yeh mahina unlock karna hai? CMS ko dobara jama karna hoga.">
+                <div class="card-header">🔓 Unlock (विभाग)</div>
+                <div class="card-body">
+                    <label class="form-label required">कारण</label>
+                    <textarea name="reason" class="form-control mb-2" rows="3" required maxlength="500" placeholder="जैसे: PFMS ref गलत दर्ज, सुधार हेतु"></textarea>
+                    <button class="btn btn-outline-danger">Unlock करें</button>
+                </div>
+            </form>
+        }
+    </div>
+</div>
+<div class="card">
+    <div class="card-header">इस माह के भुगतान (वर्तमान)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead><tr><th>दिनांक</th><th>वेंडर</th><th>सेवा</th><th>बिल माह</th><th class="num">बिल (GST सहित)</th><th class="num">भुगतान</th><th class="num">TDS</th><th>Ref</th></tr></thead>
+            <tbody>
+            @foreach (var p in pays)
+            {
+                <tr><td>@Fmt.Date(p.PaymentDate)</td><td>@p.VendorContract?.Vendor?.Name</td><td>@p.VendorContract?.Service.Short()</td><td>@Fy.MonthLabel(p.BillMonth)</td>
+                    <td class="num">@Fmt.Inr(p.BillAmount)</td><td class="num">@Fmt.Inr(p.PaidAmount)</td><td class="num">@Fmt.Inr(p.TdsAmount)</td><td class="small">@p.TransactionRef</td></tr>
+            }
+            </tbody>
+            <tfoot><tr><td colspan="5">योग</td><td class="num">@Fmt.Inr(livePaid)</td><td class="num">@Fmt.Inr(pays.Sum(p => p.TdsAmount))</td><td></td></tr></tfoot>
+        </table>
+    </div>
+</div>
+<a class="btn btn-sm btn-outline-secondary mt-3" asp-action="@(User.IsDept() ? "Compliance" : "Index")">← वापस</a>
