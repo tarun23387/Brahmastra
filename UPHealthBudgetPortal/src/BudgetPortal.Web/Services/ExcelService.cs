@@ -26,7 +26,9 @@ public class ExcelService
     public ExcelService(AppDbContext db) => _db = db;
 
     // 02-सहारनपुर-2662-मुख्य चिकित्सा अधीक्षक, --एस.बी.डी. चिकित्सालय - सहारनपुर
-    private static readonly Regex OfficeLine = new(@"^\s*(\d{1,3})\s*-\s*([^-]+?)\s*-\s*(\d{3,5})\s*-\s*(.+)$", RegexOptions.Compiled);
+    // Janpad ke naam mein bhi hyphen ho sakta hai (64-सिविल लाइंस-प्रयागराज-2662-...),
+    // isliye pehla "-4 ank ka DDO code-" hi janpad ka ant maana jaata hai.
+    private static readonly Regex OfficeLine = new(@"^\s*(\d{1,3})\s*-\s*(.+?)\s*-\s*(\d{4})\s*-\s*(.+)$", RegexOptions.Compiled);
 
     public static ParsedOfficeLine? ParseOfficeLine(string? text)
     {
