@@ -37,6 +37,10 @@ dependencies:
   flutter_local_notifications: ^22.3.2
   timezone: ^0.11.2
 
+  # मॉक टेस्ट का नतीजा तस्वीर बनाकर साझा करने के लिए — lib/mock/mock_result.dart.
+  path_provider: ^2.1.6
+  share_plus: ^10.1.4
+
 dev_dependencies:
   flutter_lints: ^4.0.0
   flutter_test:

@@ -55,6 +55,13 @@ class QuestionCard extends StatelessWidget {
   final VoidCallback? onNext;
   final VoidCallback? onPrev;
 
+  /// मॉक टेस्ट के लिए: उत्तर चुनने पर सही-ग़लत नहीं दिखता, चुना हुआ विकल्प बस
+  /// उभरकर दिखता है, और छात्र उसे जितनी बार चाहे बदल सकता है.
+  final bool examMode;
+
+  /// समीक्षा के लिए: उत्तर न भी चुना हो, तब भी सही उत्तर और व्याख्या दिखें.
+  final bool reveal;
+
   const QuestionCard({
     super.key,
     required this.q,
@@ -65,12 +72,14 @@ class QuestionCard extends StatelessWidget {
     this.showHint = false,
     this.onNext,
     this.onPrev,
+    this.examMode = false,
+    this.reveal = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final sub = subjectOf(q.subject);
-    final answered = selected != null;
+    final answered = !examMode && (selected != null || reveal);
 
     // सूची-मिलान वाले प्रश्न में ऊपर सिर्फ़ पहली पंक्ति दिखती है — दोनों
     // सूचियाँ नीचे सारणी में हैं. `question` में वे सादे पाठ में भी पड़ी
@@ -78,7 +87,8 @@ class QuestionCard extends StatelessWidget {
     final head = (q.match?.intro.isNotEmpty ?? false) ? q.match!.intro : q.question;
 
     return TweenAnimationBuilder<double>(
-      key: ValueKey('card-${q.id}-${selected ?? -1}'),
+      // परीक्षा मोड में उत्तर बदलने पर कार्ड दोबारा न उभरे
+      key: ValueKey(examMode ? 'card-${q.id}' : 'card-${q.id}-${selected ?? -1}'),
       tween: Tween<double>(begin: 0, end: 1),
       duration: const Duration(milliseconds: 340),
       curve: Curves.easeOutCubic,
@@ -326,6 +336,13 @@ class QuestionCard extends StatelessWidget {
         bubbleBorder = P.line;
         letterColor = P.muted;
       }
+    } else if (examMode && isPicked) {
+      border = accent;
+      bg = accent.withOpacity(0.10);
+      bubble = accent;
+      bubbleBorder = accent;
+      letterColor = Colors.white;
+      weight = FontWeight.w700;
     }
 
     final letter = i < kLetters.length ? kLetters[i] : '${i + 1}';
@@ -348,7 +365,7 @@ class QuestionCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(15),
               border: Border.all(
                   color: border,
-                  width: answered && (isAnswer || isPicked) ? 1.5 : 1),
+                  width: (answered && (isAnswer || isPicked)) || (examMode && isPicked) ? 1.5 : 1),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,

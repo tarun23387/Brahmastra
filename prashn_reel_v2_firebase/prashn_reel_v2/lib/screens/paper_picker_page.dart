@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../exams.dart';
+import '../mock/mock_pages.dart';
 import '../models.dart';
 import 'learn_page.dart';
 
@@ -30,7 +31,7 @@ class PaperPickerPage extends StatefulWidget {
 class _PaperPickerPageState extends State<PaperPickerPage> {
   String? _openPaper;
 
-  /// 0 = पेपर हल करना, 1 = पढ़ना.
+  /// 0 = पेपर हल करना, 1 = पढ़ना, 2 = मॉक टेस्ट.
   int _tab = 0;
 
   void _go(String paperId, String? subject) {
@@ -73,11 +74,13 @@ class _PaperPickerPageState extends State<PaperPickerPage> {
                       TextStyle(fontSize: 13.5, color: P.muted, height: 1.5)),
               const SizedBox(height: 14),
               ...widget.exam.papers.map((p) => _paper(p, c)),
-            ] else
+            ] else if (_tab == 1)
               LearnSubjectList(
                 paperId: widget.exam.papers.first.id,
                 accent: c,
-              ),
+              )
+            else
+              MockListView(examId: widget.exam.id, accent: c),
           ],
         ),
       ),
@@ -96,6 +99,7 @@ class _PaperPickerPageState extends State<PaperPickerPage> {
         children: [
           _tabButton(0, 'हल करें', FontAwesomeIcons.listCheck, c),
           _tabButton(1, 'पढ़िए', FontAwesomeIcons.bookOpen, c),
+          _tabButton(2, 'मॉक टेस्ट', FontAwesomeIcons.stopwatch, c),
         ],
       ),
     );
