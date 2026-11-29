@@ -33,7 +33,6 @@ npm-debug.log*
 
 # ───────── Baaki platforms (abhi use nahi ho rahe) ─────────
 ios/
-web/
 windows/
 linux/
 macos/

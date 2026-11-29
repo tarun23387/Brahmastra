@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <!-- `flutter build web --base-href /app/` जैसा देने पर यह बदल जाता है -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ब्रह्मास्त्र — UPPCS, RO/ARO और UP PET की प्रश्न-तैयारी, अब कंप्यूटर पर भी।">
+  <meta name="theme-color" content="#3730A3">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ब्रह्मास्त्र">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>ब्रह्मास्त्र</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* Flutter के लोड होने तक ख़ाली सफ़ेद पन्ना न दिखे */
+    body { margin: 0; background: #F5F4FB; }
+    #boot {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      font-family: system-ui, sans-serif; color: #3730A3;
+    }
+    #boot img { width: 84px; height: 84px; border-radius: 20px; }
+  </style>
+</head>
+<body>
+  <div id="boot">
+    <img src="icons/Icon-192.png" alt="">
+    <div>ब्रह्मास्त्र खुल रहा है…</div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var b = document.getElementById('boot');
+      if (b) b.remove();
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

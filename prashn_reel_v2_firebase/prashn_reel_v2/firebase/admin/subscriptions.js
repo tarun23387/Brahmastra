@@ -287,13 +287,17 @@ async function setActive(userId, active) {
  * एक आईडी एक ही फ़ोन में चलती है, वरना एक छात्र ₹100 देकर दस दोस्तों को
  * आईडी बाँट देता. फ़ोन सचमुच बदला हो (टूट गया, नया ले लिया) तो यह चलाइए —
  * अगली बार जिस फ़ोन से लॉगिन होगा, वही दर्ज हो जाएगा.
+ *
+ * PC (वेबसाइट / desktop ऐप) का खाना अलग है — `pc: true` देने पर सिर्फ़
+ * वही छूटता है, फ़ोन वैसा ही दर्ज रहता है.
  */
-async function releaseDevice(userId) {
+async function releaseDevice(userId, { pc = false } = {}) {
   const doc = await findByUserId(userId);
+  const del = admin.firestore.FieldValue.delete();
   await doc.ref.update({
-    deviceId: admin.firestore.FieldValue.delete(),
-    deviceName: admin.firestore.FieldValue.delete(),
-    deviceBoundAt: admin.firestore.FieldValue.delete(),
+    ...(pc
+      ? { pcDeviceId: del, pcDeviceName: del, pcBoundAt: del }
+      : { deviceId: del, deviceName: del, deviceBoundAt: del }),
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
   });
   return { userId };
@@ -335,6 +339,8 @@ async function list() {
       anyLive: !!soonest,
       deviceName: x.deviceName || '',
       hasDevice: !!x.deviceId,
+      pcName: x.pcDeviceName || '',
+      hasPc: !!x.pcDeviceId,
     };
   }).sort((a, b) => (b.soonest ?? 0) - (a.soonest ?? 0));
 }
@@ -450,7 +456,8 @@ async function cli() {
     console.log(`\n${rows.length} सदस्य:\n`);
     for (const r of rows) {
       const status = !r.active ? '⛔ बंद' : r.anyLive ? '✅' : '⌛ सब ख़त्म';
-      const phone = r.hasDevice ? `📱 ${r.deviceName || 'दर्ज'}` : '— फ़ोन नहीं';
+      const phone = (r.hasDevice ? `📱 ${r.deviceName || 'दर्ज'}` : '— फ़ोन नहीं') +
+        (r.hasPc ? `  💻 ${r.pcName || 'दर्ज'}` : '');
       console.log(`  ${String(r.userId).padEnd(9)} ${String(r.name).padEnd(18)} ` +
         `${status.padEnd(10)} ${r.courses.join(' · ').padEnd(26)} ${phone}`);
     }
@@ -511,7 +518,9 @@ async function cli() {
   }
 
   if (cmd === 'release-device') {
-    await releaseDevice(process.argv[3]);
+    const pc = process.argv.includes('--pc');
+    await releaseDevice(process.argv[3], { pc });
+    console.log(`✅ ${process.argv[3]} का ${pc ? 'PC' : 'फ़ोन'} छूट गया।`);
     console.log();
     return;
   }
@@ -602,7 +611,7 @@ async function cli() {
   node subscriptions.js disable <userId>
   node subscriptions.js enable <userId>
   node subscriptions.js reset-password <userId>
-  node subscriptions.js release-device <userId>   फ़ोन बदलने पर
+  node subscriptions.js release-device <userId> [--pc]   फ़ोन (या --pc से PC) बदलने पर
   node subscriptions.js test-user
   node subscriptions.js free-pet [--commit]      # पूरा UP PET मुफ़्त
 `);

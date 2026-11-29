@@ -50,6 +50,10 @@ class Entitlement {
   /// जिस फ़ोन पर यह आईडी दर्ज है. खाली हो तो अभी किसी पर नहीं.
   final String deviceId;
 
+  /// जिस PC (वेबसाइट या desktop ऐप) पर दर्ज है — फ़ोन से अलग खाना,
+  /// ताकि एक आईडी एक फ़ोन और एक PC पर चल सके.
+  final String pcDeviceId;
+
   const Entitlement({
     required this.uid,
     required this.name,
@@ -57,6 +61,7 @@ class Entitlement {
     required this.courses,
     required this.active,
     this.deviceId = '',
+    this.pcDeviceId = '',
   });
 
   /// बिना सदस्यता वाला — सिर्फ़ मुफ़्त नमूना.
@@ -67,6 +72,7 @@ class Entitlement {
     courses: <String, Course>{},
     active: false,
     deviceId: '',
+    pcDeviceId: '',
   );
 
   /// यही खाता, पर हर परीक्षा चालू — `kAllFree` वाले दौर के लिए.
@@ -85,6 +91,7 @@ class Entitlement {
       },
       active: true,
       deviceId: deviceId,
+      pcDeviceId: pcDeviceId,
     );
   }
 
@@ -113,12 +120,15 @@ class Entitlement {
     return (c != null && c.isActive && active) ? c : null;
   }
 
-  /// यह आईडी किसी और फ़ोन पर दर्ज है.
-  bool get boundElsewhere =>
-      deviceId.isNotEmpty && DeviceId.ready && deviceId != DeviceId.id;
+  /// इस तरह के डिवाइस (फ़ोन या PC) वाले खाने में दर्ज पहचान.
+  String get _mySlot => DeviceId.isPc ? pcDeviceId : deviceId;
 
-  /// अभी किसी फ़ोन पर दर्ज नहीं — पहला लॉगिन इसी को दर्ज कर लेगा.
-  bool get unbound => deviceId.isEmpty;
+  /// यह आईडी किसी और फ़ोन (PC पर हों तो किसी और PC) पर दर्ज है.
+  bool get boundElsewhere =>
+      _mySlot.isNotEmpty && DeviceId.ready && _mySlot != DeviceId.id;
+
+  /// इस तरह के डिवाइस वाला खाना ख़ाली — पहला लॉगिन इसी को दर्ज कर लेगा.
+  bool get unbound => _mySlot.isEmpty;
 
   /// कम से कम एक परीक्षा चालू है.
   bool get isSubscribed => activeCourses.isNotEmpty;
@@ -176,6 +186,7 @@ class Entitlement {
       courses: courses,
       active: m['active'] == true,
       deviceId: '${m['deviceId'] ?? ''}',
+      pcDeviceId: '${m['pcDeviceId'] ?? ''}',
     );
   }
 }
@@ -295,8 +306,7 @@ class Session {
         // सही छात्र को भी निकाल देता.
         if (!snap.metadata.isFromCache && e.boundElsewhere) {
           _note('फ़ोन किसी और पर दर्ज — लॉगआउट');
-          signedOutReason = 'यह आईडी किसी और फ़ोन पर दर्ज है, इसलिए इस फ़ोन '
-              'पर नहीं चल सकती। फ़ोन बदला हो तो हमें बताइए, हम छुड़ा देंगे।';
+          signedOutReason = _elsewhereText;
           _set(Entitlement.none);
           signOut();
           return;
@@ -439,18 +449,28 @@ class Session {
       _note('ताज़ा doc नहीं मिला: $err');
     }
 
-    if (e.boundElsewhere) {
-      return 'यह आईडी पहले से किसी और फ़ोन पर चल रही है। '
-          'फ़ोन बदला हो तो हमें बताइए, हम छुड़ा देंगे।';
-    }
-    if (!e.unbound) return null; // इसी फ़ोन पर पहले से दर्ज है
+    if (e.boundElsewhere) return _elsewhereText;
+    if (!e.unbound) return null; // इसी फ़ोन (या PC) पर पहले से दर्ज है
+
+    // फ़ोन और PC के खाने अलग — firestore.rules में दोनों के नियम अलग लगे हैं
+    final fields = DeviceId.isPc
+        ? {
+            'pcDeviceId': DeviceId.id,
+            'pcDeviceName': DeviceId.name,
+            'pcBoundAt': FieldValue.serverTimestamp(),
+          }
+        : {
+            'deviceId': DeviceId.id,
+            'deviceName': DeviceId.name,
+            'deviceBoundAt': FieldValue.serverTimestamp(),
+          };
 
     try {
-      await FirebaseFirestore.instance.collection('users').doc(uid).update({
-        'deviceId': DeviceId.id,
-        'deviceName': DeviceId.name,
-        'deviceBoundAt': FieldValue.serverTimestamp(),
-      }).timeout(const Duration(seconds: 15));
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .update(fields)
+          .timeout(const Duration(seconds: 15));
       _note('फ़ोन दर्ज हुआ: ${DeviceId.name}');
       return null;
     } catch (err) {
@@ -460,6 +480,14 @@ class Session {
       return null;
     }
   }
+
+  /// "किसी और डिवाइस पर दर्ज है" — फ़ोन या PC के हिसाब से.
+  static String get _elsewhereText => DeviceId.isPc
+      ? 'यह आईडी पहले से किसी और कंप्यूटर/ब्राउज़र पर दर्ज है। एक आईडी एक '
+          'फ़ोन और एक कंप्यूटर पर चलती है। कंप्यूटर बदला हो तो हमें बताइए, '
+          'हम छुड़ा देंगे।'
+      : 'यह आईडी पहले से किसी और फ़ोन पर चल रही है। '
+          'फ़ोन बदला हो तो हमें बताइए, हम छुड़ा देंगे।';
 
   /// लॉगिन के बाद फ़ोन की जाँच — बाहर से बुलाने के लिए.
   static Future<String?> checkDevice() => _bindDevice();

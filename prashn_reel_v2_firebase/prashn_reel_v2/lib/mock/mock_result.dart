@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -524,12 +525,21 @@ class _ScoreCardDialogState extends State<_ScoreCardDialog> {
       final obj = _boundary.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final image = await obj.toImage(pixelRatio: 3);
       final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/brahmastra-scorecard.png');
-      await file.writeAsBytes(bytes.buffer.asUint8List());
+      final png = bytes.buffer.asUint8List();
+      // ब्राउज़र में फ़ाइल लिखने की जगह नहीं होती — वहाँ तस्वीर सीधे भेजते हैं
+      final XFile shot;
+      if (kIsWeb) {
+        shot = XFile.fromData(png,
+            name: 'brahmastra-scorecard.png', mimeType: 'image/png');
+      } else {
+        final dir = await getTemporaryDirectory();
+        final file = File('${dir.path}/brahmastra-scorecard.png');
+        await file.writeAsBytes(png);
+        shot = XFile(file.path, mimeType: 'image/png');
+      }
       final r = widget.result;
       await Share.shareXFiles(
-        [XFile(file.path, mimeType: 'image/png')],
+        [shot],
         text: '${widget.info.title} में मेरे ${scoreText(r.score)} / ${r.marks} अंक आए'
             '${r.rank != null ? ', रैंक ${r.rank}' : ''}. '
             'यह मुफ़्त मॉक आप भी दीजिए — ब्रह्मास्त्र ऐप: $_playLink',
