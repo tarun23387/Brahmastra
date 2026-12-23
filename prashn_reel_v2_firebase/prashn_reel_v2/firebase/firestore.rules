@@ -108,6 +108,33 @@ service cloud.firestore {
         && request.resource.data.pcDeviceId.size() < 200;
     }
 
+    // मॉक प्रश्नपत्र — हर पेपर एक दस्तावेज़, और `_index` में सूची (build-mocks.js).
+    match /mocks/{mockId} {
+      allow read: if allOpen() || isSubscribed();
+      allow write: if false;
+    }
+
+    // मॉक के अंक — रैंक के लिए. `mockScores/<mock>/scores/<छात्र की बेनाम id>`.
+    //
+    // ऐप में लॉगिन नहीं है, इसलिए यहाँ कोई भी लिख सकता है; इसी वजह से शर्तें कसी हैं:
+    //   • केवल बनाना (create) — बदलना/मिटाना नहीं, यानी पहला प्रयास ही रैंक में गिना जाता है;
+    //   • केवल चार छोटे अंक-फ़ील्ड, तय दायरे में; नाम या फ़ोन जैसी कोई निजी बात नहीं;
+    //   • id एक यादृच्छिक डोरी है जो ऐप ख़ुद बनाता है (फ़ोन की पहचान नहीं).
+    // पढ़ना खुला है, क्योंकि रैंक "मुझसे ज़्यादा अंक वाले कितने" गिनकर निकलती है (count query).
+    match /mockScores/{mockId}/scores/{sid} {
+      allow read: if true;
+      allow create: if sid.size() >= 16 && sid.size() <= 64
+        && request.resource.data.keys().hasOnly(["score", "correct", "wrong", "at"])
+        && request.resource.data.score is number
+        && request.resource.data.score >= -100 && request.resource.data.score <= 400
+        && request.resource.data.correct is int
+        && request.resource.data.correct >= 0 && request.resource.data.correct <= 300
+        && request.resource.data.wrong is int
+        && request.resource.data.wrong >= 0 && request.resource.data.wrong <= 300
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+
     // UPI id, phone, price, app version - public read.
     match /config/{docId} {
       allow read: if true;
