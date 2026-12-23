@@ -94,6 +94,18 @@ service cloud.firestore {
         && request.resource.data.deviceId is string
         && request.resource.data.deviceId.size() > 0
         && request.resource.data.deviceId.size() < 200;
+
+      // Same rule for the PC slot (website / desktop app), so one ID can run
+      // on one phone AND one PC. Kept as a separate slot: registering a PC
+      // can never touch the phone fields, and vice versa.
+      allow update: if request.auth != null
+        && request.auth.uid == uid
+        && !("pcDeviceId" in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(["pcDeviceId", "pcDeviceName", "pcBoundAt"])
+        && request.resource.data.pcDeviceId is string
+        && request.resource.data.pcDeviceId.size() > 0
+        && request.resource.data.pcDeviceId.size() < 200;
     }
 
     // UPI id, phone, price, app version - public read.

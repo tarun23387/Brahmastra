@@ -12,6 +12,7 @@ import 'auth.dart';
 import 'device.dart';
 import 'engage.dart';
 import 'exam_dates.dart';
+import 'firebase_web_options.dart';
 import 'models.dart';
 import 'reminders.dart';
 import 'repository.dart';
@@ -25,10 +26,20 @@ Future<void> main() async {
 
   // Firebase वैकल्पिक है: google-services.json न हो तो ऐप
   // बंडल किए 150 प्रश्नों के साथ ऑफ़लाइन चलता रहेगा.
+  //
+  // वेबसाइट पर settings `firebase_web_options.dart` से आती हैं; वे ख़ाली हों
+  // तो वेबसाइट भी ऑफ़लाइन ही चलती है.
   try {
-    await Firebase.initializeApp();
+    if (kIsWeb) {
+      if (!webFirebaseConfigured) throw StateError('web config missing');
+      await Firebase.initializeApp(options: kWebFirebaseOptions);
+    } else {
+      await Firebase.initializeApp();
+    }
     QuestionRepo.firebaseReady = true;
-    await _startAppCheck();
+    // App Check का ब्राउज़र वाला रूप reCAPTCHA माँगता है — और यह अभी सिर्फ़
+    // निगरानी के लिए है, इसलिए वेबसाइट पर इसे छोड़ देते हैं.
+    if (!kIsWeb) await _startAppCheck();
   } catch (_) {
     QuestionRepo.firebaseReady = false;
   }
@@ -267,6 +278,44 @@ class _PrashnReelAppState extends State<PrashnReelApp> {
         ),
       ),
       home: const AppGate(),
+      builder: (context, child) => _WideScreenFrame(child: child!),
+    );
+  }
+}
+
+/// चौड़ी स्क्रीन (कंप्यूटर पर वेबसाइट) पर ऐप को बीच में फ़ोन-जितनी चौड़ाई
+/// में रखता है — वरना प्रश्न और विकल्प पूरी स्क्रीन पर फैलकर पढ़ने में
+/// अटपटे लगते हैं. फ़ोन पर कुछ नहीं बदलता.
+///
+/// MediaQuery की चौड़ाई भी उसी हिसाब से छोटी कर देते हैं, ताकि जो पन्ने
+/// स्क्रीन की चौड़ाई देखकर अपना ढाँचा बनाते हैं, वे भी सही नापें.
+class _WideScreenFrame extends StatelessWidget {
+  const _WideScreenFrame({required this.child});
+
+  final Widget child;
+
+  static const double _maxWidth = 760;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    if (mq.size.width <= _maxWidth) return child;
+    return ColoredBox(
+      color: P.brandSoft,
+      child: Center(
+        child: Container(
+          width: _maxWidth,
+          decoration: const BoxDecoration(
+            boxShadow: [
+              BoxShadow(color: Color(0x1A2A2770), blurRadius: 30),
+            ],
+          ),
+          child: MediaQuery(
+            data: mq.copyWith(size: Size(_maxWidth, mq.size.height)),
+            child: child,
+          ),
+        ),
+      ),
     );
   }
 }

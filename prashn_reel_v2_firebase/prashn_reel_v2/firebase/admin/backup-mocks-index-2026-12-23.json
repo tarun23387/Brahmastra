@@ -1,0 +1,39 @@
+{
+ "index": {
+  "mocks": [
+   {
+    "id": "roaro-mock-1",
+    "exam": "roaro",
+    "title": "RO/ARO प्रारंभिक — मॉक 1",
+    "subtitle": "सामान्य अध्ययन 140 + सामान्य हिंदी 60",
+    "minutes": 180,
+    "marks": 200,
+    "negative": 0.3333333333333333,
+    "questions": 200,
+    "liveFrom": null,
+    "liveTo": null,
+    "version": 1,
+    "hash": "6b7574d34aa390239a7d9111c71783ac8bc10589"
+   },
+   {
+    "id": "uppcs-mock-1",
+    "exam": "uppcs",
+    "title": "UPPCS प्रारंभिक — सामान्य अध्ययन-I, मॉक 1",
+    "subtitle": "2024–25 के नए ढाँचे पर",
+    "minutes": 120,
+    "marks": 200,
+    "negative": 0.3333333333333333,
+    "questions": 150,
+    "liveFrom": null,
+    "liveTo": null,
+    "version": 1,
+    "hash": "98490763302b8f29700d9acfeb3917cfa98490d0"
+   }
+  ],
+  "updatedAt": {
+   "_seconds": 1794601609,
+   "_nanoseconds": 169000000
+  }
+ },
+ "doc": null
+}
